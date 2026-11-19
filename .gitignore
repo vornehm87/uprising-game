@@ -1,0 +1,35 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+export_presets.cfg
+export_credentials.cfg
+
+# Imported translations
+*.translation
+
+# Mono / C# specific
+.mono/
+data_*/
+mono_crash.*.json
+
+# System / OS
+.DS_Store
+Thumbs.db
+*.tmp
+*~
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build / Export
+builds/
+exports/
+*.exe
+*.pck
+*.zip
+
+# Local overrides
+*.local
