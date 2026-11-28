@@ -55,7 +55,7 @@ Authoring guidelines (MakeHuman/MPFB2 CC0 Base + Three.js Gear Hybrid):
 2. **Modular Cyber-Feudal Gear in Three.js:** Construct hoods, ceramic masks, compliance collars, trench coats, smock flaps, chest rigs, pouches, and weapons using `ExtrudeGeometry`, `LatheGeometry`, `TubeGeometry`, and `mergeRiggedGeometries`, keeping total draw calls within budget (`1–2` gear materials + `1` base skin/undersuit material).
 3. **Deterministic Skinning:** Bind geometry using `bindSkinnedMeshToSkeleton()` and `computeCapsuleWeights()` (or explicit bone-region overrides for rigid plates like pauldrons/masks/holsters) so every vertex has `4` normalized weights summing to `1.0`.
 4. **Procedural PBR Textures:** Use `createGridAtlasTexture()` / pixel-buffer `THREE.DataTexture` helpers (`RGBAFormat`, `flipY = false`, `SRGBColorSpace` for albedo/emissive, `NoColorSpace` for normal/roughness-metalness) so all textures embed cleanly as PNGs inside the `.glb` in headless Node.js.
-5. **Pose-to-Pose Anime Combat Animations (`30 FPS`, [anim-kit.mjs](./scripts/lib/anim-kit.mjs)):** Author named full-body key poses using segmented helpers (`spineArc`, `armPose` with clavicle/wrist + `HAND_POSES` finger presets, `legPose` with toe roll, `mergePoses`, `mirrorPose`), then stitch them with `stitchPoseSequence()` using non-linear force curves (`EASINGS` / `makeForceCurve`: `easeInBack` windup -> `easeOutExpo` impact snap -> `easeOutBack` follow-through -> `easeInOutCubic` recovery), impact holds with `shake`, and secondary `chainLag` overlap (`Head`, `LowerArm`, `Hand`) with `Hips` XZ locked. Verify smooth 30 FPS step angles via `inspectClipMotion()`.
+5. **Pose-to-Pose Anime Combat Animations** ([anim-kit.mjs](./scripts/lib/anim-kit.mjs)): Author named full-body key poses using segmented helpers (`spineArc`, `armPose` with clavicle/wrist + `HAND_POSES` finger presets, `legPose` with toe roll, `mergePoses`, `mirrorPose`), then stitch them using non-linear force curves (`EASINGS` / `makeForceCurve`: `easeInBack` windup -> `easeOutExpo` impact snap -> `easeOutBack` follow-through -> `easeInOutCubic` recovery), impact holds with `shake`, and secondary `chainLag` overlap (`Head`, `LowerArm`, `Hand`) with `Hips` XZ locked. Use `30 FPS` by default. Set the animation JSON `fps` field higher when fast motion needs denser sampling, and match the Godot import rate. Verify step angles via `inspectClipMotion()`.
 
 ---
 
@@ -82,9 +82,10 @@ Never trust geometry/skinning metrics blindly—inspect and visually refine the 
 
 1. Start the local dev & save server from repo root:
    ```bash
+   pnpm --dir .agents/skills/uprising-character-3d/scripts install
    node .agents/skills/uprising-character-3d/scripts/preview-server.mjs
    ```
-2. Open `preview-rig.html`:
+2. Open the editor at `http://127.0.0.1:8765/.agents/skills/uprising-character-3d/scripts/preview-rig.html`:
    - **Read-only QA mode:** `?model=/<path-to.glb>`
    - **DaVinci Keyframe & Skeleton Editor mode:** `?model=/<path-to.glb>&anims=/<path-to.anims.json>&builder=/<path-to-builder.mjs>`
    Click 3D **Joint Dots** (or pick bones in the right Inspector) to pose with the `TransformControls` rotation gizmo or X/Y/Z sliders, choose **Hand & Finger Presets** (`gripWeapon`, `claw`, `splayed`, etc.) + per-finger curls, edit keyframe diamonds (`+ ◆ Add`, `Dup ◆`, `Del ◆`), adjust `Duration`/`Hold` and **Ease / Force Curve** splines (`curve-canvas`), then click **`Save JSON`** or **`Save & Export GLB`** (`POST /api/save-anims` + `POST /api/rebuild-glb`).
@@ -110,6 +111,6 @@ Use the `blender` MCP server **only** if a model needs finishing polish that cod
 ## Step 6: Godot 4.7 Integration Check
 
 Place the finalized `.glb` at `src/entities/<entity>/models/<name>.glb`:
-- Confirm Godot `.import` settings match project conventions (`meshes/generate_lods=true`, `meshes/ensure_tangents=true`, `animation/fps=30`, `gltf/embedded_image_handling=1`).
+- Confirm Godot `.import` settings match the character animation JSON's sample rate (default `30 FPS`) along with project conventions (`meshes/generate_lods=true`, `meshes/ensure_tangents=true`, `gltf/embedded_image_handling=1`).
 - Ensure the scene's `ModelHolder` has **zero `180°` Y-flip** if authored `+Z` forward (or verify movement facing aligns with `Player.gd` / enemy scripts).
 - Ensure bone references (such as `_pose_defeat_rig()` in `Player.gd`) match the standardized English bone names (`Head`, `UpperArm.L`, etc.) instead of legacy MMD names.

@@ -454,7 +454,7 @@
     const animsUrl = params.get('anims') || '';
     const builderUrl = params.get('builder') || '';
 
-    const FPS = 30;
+    let FPS = 30;
     const viewportEl = document.getElementById('viewport');
     const inspectorEl = document.getElementById('inspector');
     const timelineDockEl = document.getElementById('timeline-dock');
@@ -977,16 +977,16 @@
       });
     }
 
-    function restitchActiveClip({ preservePose = false } = {}) {
+    function restitchActiveClip({ preservePose = false, clipDefinition = null } = {}) {
       if (!editMode || !animJson || !modelRoot || !mixer) return;
-      const def = getClipDef();
+      const def = clipDefinition || getClipDef();
       if (!def) return;
       const singleDoc = {
         version: animJson.version || 1,
         fps: animJson.fps || 30,
         clips: { [activeClipName]: def },
       };
-      const [newClip] = compileClipsFromJson(singleDoc, boneMap);
+      const [newClip] = compileClipsFromJson(singleDoc, boneMap, restCache);
       compiledClipMap.set(activeClipName, newClip);
 
       const wasTime = activeAction ? activeAction.time : 0;
@@ -1077,6 +1077,7 @@
     function applyEditModeUI(enabled) {
       editMode = enabled && !!animJson;
       toggleModeBtn.textContent = editMode ? 'Edit Keyframes' : 'View GLB';
+      toggleModeBtn.disabled = !animJson;
       toggleModeBtn.classList.toggle('gold', editMode);
       toggleModeBtn.classList.toggle('primary', !editMode);
       inspectorEl.classList.toggle('open', editMode);
@@ -1087,9 +1088,12 @@
       document.getElementById('speed-buttons').classList.toggle('hidden', editMode);
       document.getElementById('viewer-scrubber-row').classList.toggle('hidden', editMode);
       document.getElementById('time-readout').classList.toggle('hidden', editMode);
+      document.getElementById('btn-save-json').disabled = !editMode;
+      document.getElementById('btn-save-glb').disabled = !editMode;
+      document.getElementById('btn-dl-json').disabled = !editMode;
       resizeViewport();
       if (activeClipName) selectClipByName(activeClipName);
-      updateGizmoVisibility();
+      setPlaying(playing);
     }
 
     toggleModeBtn.addEventListener('click', () => {
@@ -1171,6 +1175,7 @@
     }
 
     document.getElementById('btn-reset-bone').addEventListener('click', () => {
+      selectKeyframe(selectedKfIdx);
       const kf = getActiveKeyframe();
       if (!kf || !kf.pose || !restCache) return;
       if (isFingerBone(selectedBoneName)) delete kf.pose.local?.[selectedBoneName];
@@ -1440,10 +1445,20 @@
     document.getElementById('btn-del-kf').addEventListener('click', () => {
       const def = getClipDef();
       if (!def || def.keyframes.length <= 1) return;
-      def.keyframes.splice(selectedKfIdx, 1);
-      if (def.keyframes.length > 0) def.keyframes[0].duration = 0;
-      selectedKfIdx = Math.max(0, selectedKfIdx - 1);
-      restitchActiveClip({ preservePose: true });
+      const nextDef = {
+        ...def,
+        keyframes: def.keyframes.filter((_, idx) => idx !== selectedKfIdx),
+      };
+      nextDef.keyframes[0] = { ...nextDef.keyframes[0], duration: 0 };
+      const nextSelection = Math.max(0, selectedKfIdx - 1);
+      try {
+        restitchActiveClip({ preservePose: true, clipDefinition: nextDef });
+      } catch (err) {
+        setStatus(`Could not delete keyframe: ${err.message}`, true);
+        return;
+      }
+      animJson.clips[activeClipName] = nextDef;
+      selectedKfIdx = nextSelection;
       selectKeyframe(selectedKfIdx);
     });
 
@@ -1602,9 +1617,16 @@
       const loader = new GLTFLoader();
       Promise.all([
         loader.loadAsync(modelUrl),
-        animsUrl ? fetch(animsUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
+        animsUrl
+          ? fetch(animsUrl)
+              .then(async (response) => {
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                return { data: await response.json() };
+              })
+              .catch((error) => ({ error }))
+          : Promise.resolve(null),
       ])
-        .then(([gltf, loadedAnims]) => {
+        .then(([gltf, animLoadResult]) => {
           modelRoot = gltf.scene;
           scene.add(modelRoot);
 
@@ -1661,10 +1683,30 @@
           mixer.timeScale = timeScale;
           glbClips = gltf.animations || [];
 
-          if (loadedAnims && loadedAnims.clips) {
-            animJson = loadedAnims;
-            const compiled = compileClipsFromJson(animJson, boneMap);
-            compiled.forEach((c) => compiledClipMap.set(c.name, c));
+          let animLoadError = '';
+          if (animLoadResult) {
+            try {
+              if (animLoadResult.error) throw animLoadResult.error;
+              const loadedAnims = animLoadResult.data;
+              if (
+                !loadedAnims ||
+                !loadedAnims.clips ||
+                typeof loadedAnims.clips !== 'object' ||
+                Array.isArray(loadedAnims.clips)
+              ) {
+                throw new Error('Expected an animation JSON object with a clips map.');
+              }
+              const compiled = compileClipsFromJson(loadedAnims, boneMap, restCache);
+              if (compiled.length === 0 || compiled.length !== Object.keys(loadedAnims.clips).length) {
+                throw new Error('Every animation clip must contain at least one compilable keyframe.');
+              }
+              animJson = loadedAnims;
+              FPS = Number(animJson.fps || 30);
+              compiled.forEach((c) => compiledClipMap.set(c.name, c));
+            } catch (err) {
+              animJson = null;
+              animLoadError = `Animation load failed (${animsUrl}): ${err.message || err}`;
+            }
           }
 
           const clipNames = animJson ? Object.keys(animJson.clips) : glbClips.map((c) => c.name);
@@ -1695,6 +1737,7 @@
 
           // Auto-enter Edit Keyframes mode if ?anims=... was loaded
           applyEditModeUI(!!animJson);
+          if (animLoadError) setStatus(animLoadError, true);
         })
         .catch((err) => {
           statsEl.textContent = `Load error: ${err.message || err}`;

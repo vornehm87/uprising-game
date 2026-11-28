@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/CombatHUD.tscn" id="4_hud"]
 [ext_resource type="Shader" path="res://src/levels/test_arena/floor_tiles.gdshader" id="5_tiles"]
 [ext_resource type="Script" path="res://src/core/StageManager.gd" id="6_stage"]
+[ext_resource type="PackedScene" path="res://src/levels/test_arena/assets/helion_cistern_dressing.glb" id="7_cistern"]
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
@@ -91,12 +92,6 @@ emission_energy_multiplier = 2.6
 [sub_resource type="BoxMesh" id="BoxMesh_pillar_cap"]
 material = SubResource("StandardMaterial3D_helion_glow")
 size = Vector3(1.5, 0.22, 1.5)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_tank"]
-material = SubResource("StandardMaterial3D_helion_glow")
-top_radius = 0.55
-bottom_radius = 0.55
-height = 2.6
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crate"]
 albedo_color = Color(0.18, 0.19, 0.22, 1)
@@ -321,21 +316,7 @@ shape = SubResource("CylinderShape3D_pillar")
 
 [node name="ArenaProps" type="Node3D" parent="."]
 
-[node name="HelionTank_NW" type="MeshInstance3D" parent="ArenaProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 1.3, -15.5)
-mesh = SubResource("CylinderMesh_tank")
-
-[node name="HelionTank_NE" type="MeshInstance3D" parent="ArenaProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.3, -15.5)
-mesh = SubResource("CylinderMesh_tank")
-
-[node name="HelionTank_N1" type="MeshInstance3D" parent="ArenaProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.3, -16.5)
-mesh = SubResource("CylinderMesh_tank")
-
-[node name="HelionTank_N2" type="MeshInstance3D" parent="ArenaProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.3, -16.5)
-mesh = SubResource("CylinderMesh_tank")
+[node name="CisternDressing" parent="ArenaProps" instance=ExtResource("7_cistern")]
 
 [node name="Crate_NW" type="StaticBody3D" parent="ArenaProps"]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -12.8, 0.6, -12.5)

@@ -75,7 +75,7 @@ Use Three.js `MeshStandardMaterial` (`color`, `map`, `roughness`, `metalness`, `
 
 ## 6. Animation Clip Contract
 
-- **Sample Rate:** `30 FPS` (matches `animation/fps=30` in `belle.glb.import`).
+- **Sample Rate:** `30 FPS` by default. The animation JSON `fps` field may select a higher rate when the motion requires it, and the GLB's Godot import `animation/fps` must match.
 - **Root Motion:** Lock `Hips` `X` and `Z` position (`0.0`) in looping locomotion clips (`idle`, `run`); Godot physics (`CharacterBody3D`) drives world translation.
 - **Required Clip Names:**
   - `idle` (looping, `1.5s – 2.0s`)
@@ -96,6 +96,6 @@ When a `.glb` lands in `src/entities/<role>/models/`, keep these import paramete
 - `meshes/create_shadow_meshes=true`
 - `skins/use_named_skins=true`
 - `animation/import=true`
-- `animation/fps=30`
+- `animation/fps=<animation JSON fps>` (default `30`)
 - `animation/remove_immutable_tracks=true`
 - `gltf/embedded_image_handling=1`

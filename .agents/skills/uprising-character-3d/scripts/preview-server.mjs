@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(process.cwd());
 const EXPORT_SCRIPT = path.resolve(__dirname, './export-glb.mjs');
+const THREE_BROWSER_ENTRY = path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js');
 const PORT = Number(process.argv[2] || process.env.PORT || 8765);
 
 const MIME_TYPES = {
@@ -137,4 +138,9 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Preview & Keyframe Save Server ready at http://127.0.0.1:${PORT} (root: ${ROOT})`);
+  if (!fs.existsSync(THREE_BROWSER_ENTRY)) {
+    console.error(
+      'Three.js is not installed for the browser preview. Run pnpm --dir .agents/skills/uprising-character-3d/scripts install from the project root.'
+    );
+  }
 });

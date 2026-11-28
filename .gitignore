@@ -30,6 +30,7 @@ exports/
 *.exe
 *.pck
 *.zip
+.pnpm-store/
 
 # Local overrides
 *.local

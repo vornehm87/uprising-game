@@ -1,0 +1,13 @@
+{
+  "name": "uprising-stage-assets",
+  "private": true,
+  "type": "module",
+  "description": "Authoring tools for procedural Uprising stage assets",
+  "scripts": {
+    "generate:cistern": "node generate_cistern_dressing.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "three": "^0.184.0"
+  }
+}

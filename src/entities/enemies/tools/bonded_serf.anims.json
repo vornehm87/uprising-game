@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fps": 30,
+  "fps": 120,
   "clips": {
     "idle": {
       "loop": true,
@@ -1594,7 +1594,7 @@
         {
           "name": "Impact",
           "duration": 0.07,
-          "hold": 0.06,
+          "hold": 0.075,
           "ease": "easeOutExpo",
           "shake": {
             "ampDeg": 2.2,
@@ -1603,7 +1603,7 @@
               "LowerArm.R",
               "Chest"
             ],
-            "freq": 55
+            "freq": 36
           },
           "pose": {
             "hipsPos": [
@@ -2264,7 +2264,7 @@
         {
           "name": "Impact",
           "duration": 0.07,
-          "hold": 0.06,
+          "hold": 0.075,
           "ease": "easeOutExpo",
           "shake": {
             "ampDeg": 2.2,
@@ -2273,7 +2273,7 @@
               "LowerArm.R",
               "Chest"
             ],
-            "freq": 55
+            "freq": 36
           },
           "pose": {
             "hipsPos": [
@@ -2802,7 +2802,7 @@
         {
           "name": "Recoil",
           "duration": 0.06,
-          "hold": 0.08,
+          "hold": 0.1,
           "ease": "easeOutExpo",
           "shake": {
             "ampDeg": 2,
@@ -2811,7 +2811,7 @@
               "Neck",
               "Chest"
             ],
-            "freq": 45
+            "freq": 30
           },
           "pose": {
             "hipsPos": [

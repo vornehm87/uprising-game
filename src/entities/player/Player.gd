@@ -53,6 +53,8 @@ var is_invulnerable: bool = false
 var combo_index: int = 0
 var combo_reset_timer: float = 0.0
 var attack_timer: float = 0.0
+var attack_queued: bool = false
+var _attack_sequence_id: int = 0
 
 var dash_timer: float = 0.0
 var dash_cooldown_timer: float = 0.0
@@ -229,6 +231,18 @@ func _play_anim(anim_name: String, blend_time: float = 0.1, custom_speed: float 
 	anim_player.speed_scale = 1.0
 	anim_player.play(anim_name, blend_time, custom_speed)
 
+func _animation_speed_for_window(
+	anim_name: String,
+	window_duration: float,
+	speed_multiplier: float = 1.0
+) -> float:
+	if not anim_player or window_duration <= 0.0 or not anim_player.has_animation(anim_name):
+		return speed_multiplier
+	var animation: Animation = anim_player.get_animation(anim_name)
+	if not animation or animation.length <= 0.0:
+		return speed_multiplier
+	return animation.length / window_duration * speed_multiplier
+
 func _update_rotation(delta: float) -> void:
 	if is_dashing or not input_enabled:
 		return
@@ -323,9 +337,13 @@ func _handle_combat_inputs() -> void:
 		_execute_parry()
 		return
 		
-	# Attack combo
+	# Buffer one follow-up so rapid presses chain cleanly instead of starting
+	# overlapping attack coroutines and fighting over the same hitbox/animation.
 	if Input.is_action_just_pressed("attack") and not is_dashing and not is_parrying:
-		_execute_attack()
+		if is_attacking:
+			attack_queued = true
+		else:
+			_execute_attack()
 
 func _execute_dash() -> void:
 	if is_attacking:
@@ -346,8 +364,9 @@ func _execute_dash() -> void:
 	else:
 		dash_direction = -model_holder.global_transform.basis.z.normalized()
 	
-	var dash_anim_spd := 1.55 if is_overclocked else 1.30
-	_play_anim("dash", 0.05, dash_anim_spd)
+	var dash_anim_speed_bonus := 1.55 if is_overclocked else 1.30
+	var dash_anim_speed := _animation_speed_for_window("dash", dash_duration, dash_anim_speed_bonus)
+	_play_anim("dash", 0.05, dash_anim_speed)
 	AudioManager.play_sfx("dash", 0.08)
 	VFXManager.spawn_dash_wind_vfx(global_position, dash_direction, is_overclocked)
 
@@ -391,7 +410,7 @@ func _execute_parry() -> void:
 	is_parrying = true
 	parry_cooldown_timer = parry_cooldown
 	
-	_play_anim("parry_guard", 0.05, 1.0)
+	_play_anim("parry_guard", 0.05, _animation_speed_for_window("parry_guard", parry_duration))
 	AudioManager.play_sfx("parry_guard", 0.05)
 	var facing := -model_holder.global_transform.basis.z.normalized()
 	VFXManager.spawn_parry_stance_vfx(global_position, facing)
@@ -411,6 +430,9 @@ func _execute_parry() -> void:
 
 func _execute_attack() -> void:
 	is_attacking = true
+	attack_queued = false
+	_attack_sequence_id += 1
+	var attack_sequence_id := _attack_sequence_id
 	combo_reset_timer = 0.7
 	
 	if use_wasd_rotation and input_dir.length() > 0.05:
@@ -484,7 +506,9 @@ func _execute_attack() -> void:
 	
 	var anim_speed := overclock_attack_speed_mult if is_overclocked else 1.0
 	current_anim_name = ""
-	_play_anim(anim_name, 0.04, anim_speed)
+	var attack_window := windup_time + active_time + recover_time
+	var action_anim_speed := _animation_speed_for_window(anim_name, attack_window, anim_speed)
+	_play_anim(anim_name, 0.04, action_anim_speed)
 	AudioManager.play_sfx("swing", 0.1)
 
 	# Secondary body commitment: crisp forward lean & airborne lift on combo-3 heavy kick
@@ -500,6 +524,8 @@ func _execute_attack() -> void:
 		atk_tw.chain().tween_property(model_holder, "rotation:x", 0.0, active_time * 0.6 + recover_time)
 	
 	await get_tree().create_timer(windup_time).timeout
+	if attack_sequence_id != _attack_sequence_id:
+		return
 	if not is_attacking or is_defeated:
 		if motion_trail: motion_trail.stop_trail()
 		return
@@ -511,20 +537,29 @@ func _execute_attack() -> void:
 	HitStopManager.trigger_scaled_hitstop(hitstop_time, trauma)
 	
 	await get_tree().create_timer(active_time).timeout
+	if attack_sequence_id != _attack_sequence_id:
+		return
 	if melee_hitbox:
 		melee_hitbox.deactivate()
 	if motion_trail:
 		motion_trail.stop_trail()
 		
 	await get_tree().create_timer(recover_time).timeout
+	if attack_sequence_id != _attack_sequence_id:
+		return
 	is_attacking = false
 	model_holder.position.y = 0.0
 	model_holder.rotation.x = 0.0
 	
 	combo_index = (combo_index + 1) % 3
-	_update_locomotion_animation(0.016)
+	if attack_queued:
+		_execute_attack()
+	else:
+		_update_locomotion_animation(0.016)
 
 func _cancel_attack() -> void:
+	_attack_sequence_id += 1
+	attack_queued = false
 	if melee_hitbox:
 		melee_hitbox.deactivate()
 	if motion_trail:
@@ -610,6 +645,11 @@ func _trigger_respawn() -> void:
 	is_dead = true
 	is_invulnerable = true
 	input_enabled = false
+	if is_attacking:
+		_cancel_attack()
+	is_dashing = false
+	is_parrying = false
+	attack_queued = false
 	if melee_hitbox: melee_hitbox.deactivate()
 	if motion_trail: motion_trail.stop_trail()
 	
@@ -910,6 +950,20 @@ func prepare_for_next_stage(new_spawn: Vector3) -> void:
 	GlobalEvents.player_death_occurred.emit(0, max_allowed_deaths)
 
 func reset_player() -> void:
+	if is_attacking:
+		_cancel_attack()
+	is_attacking = false
+	is_dashing = false
+	is_parrying = false
+	attack_queued = false
+	combo_index = 0
+	combo_reset_timer = 0.0
+	dash_timer = 0.0
+	dash_cooldown_timer = 0.0
+	perfect_dodge_window_timer = 0.0
+	parry_timer = 0.0
+	parry_cooldown_timer = 0.0
+	current_anim_name = ""
 	current_health = max_health
 	death_count = 0
 	is_dead = false

@@ -299,7 +299,7 @@ export function mirrorPose(pose) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Quaternion Extrapolation & Dense 30 FPS Pose-to-Pose Stitcher
+// 4. Quaternion Extrapolation & Dense FPS Pose-to-Pose Stitcher
 // ---------------------------------------------------------------------------
 const _qB = new THREE.Quaternion();
 const _qDelta = new THREE.Quaternion();
@@ -332,14 +332,15 @@ export function stitchPoseSequence(
   name,
   steps,
   boneMap,
-  { fps = 30, loop = false, chainLag = {} } = {}
+  { fps = 30, loop = false, chainLag = {}, restPose = null } = {}
 ) {
   if (!steps || steps.length === 0) {
     throw new Error(`stitchPoseSequence("${name}") requires at least one step.`);
   }
 
-  const rootParent = boneMap.get('Hips')?.parent || boneMap.values().next().value;
-  if (rootParent) rootParent.updateWorldMatrix(true, true);
+  const poseRest = restPose || buildRestCache(boneMap);
+  const rootParent = poseRest.rootParent || boneMap.get('Hips')?.parent || boneMap.values().next().value;
+  if (rootParent && !restPose) rootParent.updateWorldMatrix(true, true);
 
   // Collect animated bones across all step poses (skip missing optional bones gracefully only for fingers/spine_02 if absent)
   const animatedBones = new Set();
@@ -360,21 +361,6 @@ export function stitchPoseSequence(
     }
   }
 
-  // Cache rest local & world quaternions + parent inverse world quaternions
-  const restWorld = new Map();
-  const invParentWorld = new Map();
-  const restLocal = new Map();
-  for (const bName of animatedBones) {
-    const bone = boneMap.get(bName);
-    const bw = new THREE.Quaternion();
-    bone.getWorldQuaternion(bw);
-    restWorld.set(bName, bw);
-    const pw = new THREE.Quaternion();
-    if (bone.parent) bone.parent.getWorldQuaternion(pw);
-    invParentWorld.set(bName, pw.invert());
-    restLocal.set(bName, bone.quaternion.clone());
-  }
-
   const euler = new THREE.Euler(0, 0, 0, 'XYZ');
   const qWorld = new THREE.Quaternion();
   const qLocalAdd = new THREE.Quaternion();
@@ -393,9 +379,9 @@ export function stitchPoseSequence(
           'XYZ'
         );
         qWorld.setFromEuler(euler);
-        q = invParentWorld.get(bName).clone().multiply(qWorld).multiply(restWorld.get(bName));
+        q = poseRest.invParentWorld.get(bName).clone().multiply(qWorld).multiply(poseRest.restWorld.get(bName));
       } else {
-        q = restLocal.get(bName).clone();
+        q = poseRest.restLocal.get(bName).clone();
       }
       if (lDeg) {
         euler.set(
@@ -471,6 +457,21 @@ export function stitchPoseSequence(
 
     prevQuats = nextQuats;
     prevPos = nextPos;
+  }
+
+  if (segments.length === 0) {
+    segments.push({
+      t0: 0,
+      t1: 1 / fps,
+      type: 'hold',
+      quatsA: prevQuats,
+      quatsB: prevQuats,
+      posA: prevPos,
+      posB: prevPos,
+      ease: EASINGS.linear,
+      shake: null,
+    });
+    curT = 1 / fps;
   }
 
   const totalDuration = Math.max(1 / fps, curT);
@@ -560,12 +561,7 @@ export function stitchPoseSequence(
   );
   if (hasHipsPos && boneMap.has('Hips')) {
     const hipsBone = boneMap.get('Hips');
-    const hipsInvParent = new THREE.Quaternion();
-    if (hipsBone.parent) {
-      const pw = new THREE.Quaternion();
-      hipsBone.parent.getWorldQuaternion(pw);
-      hipsInvParent.copy(pw).invert();
-    }
+    const hipsInvParent = poseRest.hipsInvParent;
     const lag = chainLag.Hips || 0;
     const vOff = new THREE.Vector3();
     const posValues = [];
@@ -588,9 +584,9 @@ export function stitchPoseSequence(
       );
       vOff.applyQuaternion(hipsInvParent);
       posValues.push(
-        hipsBone.position.x + vOff.x,
-        hipsBone.position.y + vOff.y,
-        hipsBone.position.z + vOff.z
+        poseRest.restHipsPos.x + vOff.x,
+        poseRest.restHipsPos.y + vOff.y,
+        poseRest.restHipsPos.z + vOff.z
       );
     }
     tracks.push(new THREE.VectorKeyframeTrack(`${hipsBone.name}.position`, times, posValues));
@@ -711,11 +707,14 @@ export function expandPoseHands(pose) {
   return out;
 }
 
-export function compileClipsFromJson(animJson, boneMap) {
+export function compileClipsFromJson(animJson, boneMap, restPose = null) {
   if (!animJson || !animJson.clips) {
     throw new Error('compileClipsFromJson requires { clips: { ... } }');
   }
-  const fps = animJson.fps || 30;
+  const fps = Number(animJson.fps || 30);
+  if (!Number.isFinite(fps) || fps <= 0) {
+    throw new Error(`Animation sample rate must be a positive number, got ${animJson.fps}.`);
+  }
   const clips = [];
   for (const [clipName, clipDef] of Object.entries(animJson.clips)) {
     const steps = (clipDef.keyframes || []).map((kf) => ({
@@ -731,6 +730,7 @@ export function compileClipsFromJson(animJson, boneMap) {
         fps,
         loop: !!clipDef.loop,
         chainLag: clipDef.chainLag || {},
+        restPose,
       })
     );
   }
