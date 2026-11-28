@@ -30,6 +30,12 @@ signal stage_info_updated(stage_num: int, total_waves: int, total_enemies: int)
 signal next_stage_continue_requested()
 signal next_stage_gate_opened(next_stage_num: int, next_total_waves: int)
 
+# Stage Map selection & session progress
+var selected_stage: int = 1
+var challenge_mode: bool = false
+var stage_best_stars: Dictionary = {1: 0, 2: 0, 3: 0}
+var stage_cleared: Dictionary = {1: false, 2: false, 3: false}
+
 func _ready() -> void:
 	_ensure_input_mappings()
 

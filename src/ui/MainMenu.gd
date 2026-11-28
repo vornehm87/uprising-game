@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _on_start_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
-	get_tree().change_scene_to_file("res://src/levels/test_arena/TestArena.tscn")
+	get_tree().change_scene_to_file("res://src/ui/StageSelectMap.tscn")
 
 func _on_controls_pressed() -> void:
 	AudioManager.play_sfx("ui_click")

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://huqdii63e2to"]
+
+[ext_resource type="Script" path="res://src/ui/StageSelectMap.gd" id="1_map"]
+
+[node name="StageSelectMap" type="Node3D"]
+script = ExtResource("1_map")

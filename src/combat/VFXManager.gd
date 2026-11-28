@@ -188,43 +188,150 @@ func spawn_shockwave(pos: Vector3, max_scale: float = 3.6, color: Color = Color(
 	
 	tween.chain().tween_callback(ring_node.queue_free)
 
-## Spawns a blood-smoke dash silhouette burst
-func spawn_dash_burst(pos: Vector3, direction: Vector3) -> void:
+## Spawns a swift wind + slipstream burst when dashing
+func spawn_dash_burst(pos: Vector3, direction: Vector3, is_overclocked: bool = false) -> void:
+	spawn_dash_wind_vfx(pos, direction, is_overclocked)
+
+## Spawns multi-layered swift wind arcs, elongated slipstream needles, and sonic air snaps
+func spawn_dash_wind_vfx(pos: Vector3, direction: Vector3, is_overclocked: bool = false) -> void:
 	if not is_inside_tree():
 		return
-		
-	var burst = GPUParticles3D.new()
-	add_child(burst)
-	burst.global_position = pos + Vector3(0, 0.8, 0)
-	
-	var mat = ParticleProcessMaterial.new()
-	mat.direction = -direction.normalized()
-	mat.spread = 35.0
-	mat.initial_velocity_min = 2.0
-	mat.initial_velocity_max = 5.0
-	mat.gravity = Vector3(0, 0.8, 0)
-	mat.scale_min = 0.15
-	mat.scale_max = 0.35
-	mat.color = Color(0.25, 0.02, 0.04, 0.6)
-	
-	burst.process_material = mat
-	var sphere = SphereMesh.new()
-	sphere.radius = 0.15
-	sphere.height = 0.3
-	var s_mat = StandardMaterial3D.new()
-	s_mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
-	s_mat.transparency = StandardMaterial3D.TRANSPARENCY_ALPHA
-	s_mat.albedo_color = Color(0.25, 0.02, 0.04, 0.5)
-	sphere.material = s_mat
-	
-	burst.draw_pass_1 = sphere
-	burst.amount = 12
-	burst.lifetime = 0.32
-	burst.one_shot = true
-	burst.explosiveness = 0.9
-	burst.emitting = true
-	
-	_schedule_free(burst, 0.5)
+
+	var fwd := Vector3(direction.x, 0.0, direction.z)
+	if fwd.length() < 0.05:
+		fwd = Vector3(0.0, 0.0, -1.0)
+	fwd = fwd.normalized()
+	var right := fwd.cross(Vector3.UP).normalized()
+	var back := -fwd
+
+	var primary_col := Color(1.0, 0.42, 0.22, 0.88) if is_overclocked else Color(0.68, 0.94, 1.0, 0.88)
+	var accent_col := Color(1.0, 0.82, 0.35, 0.72) if is_overclocked else Color(0.92, 0.98, 1.0, 0.75)
+
+	# 1. Swift wind-streak particles streaming backward along dash slipstream
+	var wind_particles := GPUParticles3D.new()
+	add_child(wind_particles)
+	wind_particles.global_position = pos + Vector3(0.0, 0.9, 0.0)
+
+	var pmat := ParticleProcessMaterial.new()
+	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pmat.emission_box_extents = Vector3(0.45, 0.55, 0.35)
+	pmat.direction = back
+	pmat.spread = 14.0
+	pmat.initial_velocity_min = 9.5
+	pmat.initial_velocity_max = 16.5
+	pmat.gravity = Vector3(0.0, 0.6, 0.0)
+	pmat.damping_min = 3.5
+	pmat.damping_max = 6.0
+	pmat.scale_min = 0.7
+	pmat.scale_max = 1.35
+	pmat.color = primary_col
+	wind_particles.process_material = pmat
+
+	# Thin elongated needle aligned in dash direction
+	var needle := BoxMesh.new()
+	needle.size = Vector3(0.032, 0.032, 0.85)
+	var n_mat := StandardMaterial3D.new()
+	n_mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+	n_mat.blend_mode = StandardMaterial3D.BLEND_MODE_ADD
+	n_mat.transparency = StandardMaterial3D.TRANSPARENCY_ALPHA
+	n_mat.albedo_color = accent_col
+	needle.material = n_mat
+	wind_particles.draw_pass_1 = needle
+	wind_particles.transform.basis = Basis(right, Vector3.UP, back)
+	wind_particles.amount = 22
+	wind_particles.lifetime = 0.24
+	wind_particles.one_shot = true
+	wind_particles.explosiveness = 0.92
+	wind_particles.emitting = true
+	_schedule_free(wind_particles, 0.45)
+
+	# 2. Translucent swift wind-blade ribbons (angled curved-feeling chevron planes)
+	for i in range(4):
+		var blade := MeshInstance3D.new()
+		add_child(blade)
+		var height_off := 0.45 + float(i) * 0.30
+		var side_sign := -1.0 if (i % 2 == 0) else 1.0
+		var side_off := right * side_sign * (0.24 + float(i) * 0.07)
+		blade.global_position = pos + Vector3(0.0, height_off, 0.0) + side_off + fwd * (0.35 - float(i) * 0.16)
+
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.14, 1.35 + float(i) * 0.12)
+		blade.mesh = qm
+
+		var b_mat := StandardMaterial3D.new()
+		b_mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
+		b_mat.blend_mode = StandardMaterial3D.BLEND_MODE_ADD
+		b_mat.cull_mode = StandardMaterial3D.CULL_DISABLED
+		b_mat.transparency = StandardMaterial3D.TRANSPARENCY_ALPHA
+		b_mat.albedo_color = primary_col if (i % 2 == 0) else accent_col
+		blade.material_override = b_mat
+
+		# Lay ribbon nearly horizontal along dash trajectory with crisp outward cant
+		blade.look_at(blade.global_position + fwd, Vector3.UP)
+		blade.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		blade.rotate_object_local(Vector3.UP, side_sign * 0.22)
+		blade.scale = Vector3(0.7, 0.65, 1.0)
+
+		var tw := blade.create_tween().set_parallel(true)
+		tw.tween_property(blade, "global_position", blade.global_position + back * (1.8 + float(i) * 0.35) + side_off * 0.6, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(blade, "scale", Vector3(1.5, 1.75, 1.0), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b_mat, "albedo_color:a", 0.0, 0.24)
+		tw.chain().tween_callback(blade.queue_free)
+
+	# 3. Upright sonic air-snap rings piercing forward along dash vector
+	for r_idx in range(2):
+		var air_ring := MeshInstance3D.new()
+		add_child(air_ring)
+		air_ring.global_position = pos + Vector3(0.0, 0.92, 0.0) + fwd * (0.25 + float(r_idx) * 1.15)
+		air_ring.look_at(air_ring.global_position + fwd, Vector3.UP)
+		air_ring.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.42
+		torus.outer_radius = 0.48
+		air_ring.mesh = torus
+
+		var r_mat := _ring_material.duplicate() as StandardMaterial3D
+		r_mat.albedo_color = accent_col
+		air_ring.material_override = r_mat
+		air_ring.scale = Vector3(0.55, 0.55, 0.55)
+
+		var tw := air_ring.create_tween().set_parallel(true)
+		if r_idx > 0:
+			tw.tween_interval(0.045)
+			tw.chain().set_parallel(true)
+		tw.tween_property(air_ring, "scale", Vector3(1.65, 1.65, 1.0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(air_ring, "global_position", air_ring.global_position + back * 0.55, 0.22)
+		tw.tween_property(r_mat, "albedo_color:a", 0.0, 0.22)
+		tw.chain().tween_callback(air_ring.queue_free)
+
+## Spawns a brief crisp defensive guard ring in front of the player when parrying
+func spawn_parry_stance_vfx(pos: Vector3, facing: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var fwd := Vector3(facing.x, 0.0, facing.z).normalized()
+	if fwd.length() < 0.05:
+		fwd = Vector3(0.0, 0.0, -1.0)
+	var shield := MeshInstance3D.new()
+	add_child(shield)
+	shield.global_position = pos + Vector3(0.0, 1.05, 0.0) + fwd * 0.65
+	shield.look_at(shield.global_position + fwd, Vector3.UP)
+	shield.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.42
+	torus.outer_radius = 0.48
+	shield.mesh = torus
+
+	var mat := _ring_material.duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(0.3, 0.9, 1.0, 0.75)
+	shield.material_override = mat
+	shield.scale = Vector3(0.5, 0.5, 0.5)
+
+	var tw := shield.create_tween().set_parallel(true)
+	tw.tween_property(shield, "scale", Vector3(1.25, 1.25, 1.0), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.24)
+	tw.chain().tween_callback(shield.queue_free)
 
 func _schedule_free(node: Node, delay: float) -> void:
 	var t = get_tree().create_timer(delay, false, false, true)

@@ -33,6 +33,10 @@ func start_trail() -> void:
 	is_emitting = true
 	visible = true
 
+func set_trail_colors(head: Color, tail: Color) -> void:
+	trail_color_head = head
+	trail_color_tail = tail
+
 func stop_trail() -> void:
 	is_emitting = false
 

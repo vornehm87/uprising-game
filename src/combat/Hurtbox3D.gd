@@ -16,7 +16,8 @@ func receive_hit(hitbox: Hitbox3D) -> void:
 		return
 	
 	# Check Parry
-	if owner_node.has_method("is_parrying") and owner_node.is_parrying():
+	var parrying: bool = (owner_node.has_method("is_parrying_state") and owner_node.is_parrying_state()) or (owner_node.has_method("is_parrying") and owner_node.is_parrying())
+	if parrying:
 		if hitbox.is_parryable:
 			var parry_pos = (global_position + hitbox.global_position) * 0.5
 			VFXManager.spawn_shockwave(parry_pos, 4.2, Color(0.2, 0.8, 1.0))
@@ -26,7 +27,8 @@ func receive_hit(hitbox: Hitbox3D) -> void:
 			return
 
 	# Check Invulnerability / Dodge
-	if owner_node.has_method("is_invulnerable") and owner_node.is_invulnerable():
+	var invuln: bool = (owner_node.has_method("is_invulnerable_state") and owner_node.is_invulnerable_state()) or (owner_node.has_method("is_invulnerable") and owner_node.is_invulnerable())
+	if invuln:
 		if owner_node.has_method("notify_dodge_evaded"):
 			owner_node.notify_dodge_evaded()
 		return

@@ -4,6 +4,7 @@ extends Node
 ## Manages multi-stage progression, wave spawning (+1 wave per new chamber),
 ## room chaining along -Z, criteria evaluation, and completion.
 
+const MAX_STAGES: int = 3
 const ROOM_STRIDE: float = 44.0
 const FLOOR_SHADER: Shader = preload("res://src/levels/test_arena/floor_tiles.gdshader")
 
@@ -11,6 +12,7 @@ const FLOOR_SHADER: Shader = preload("res://src/levels/test_arena/floor_tiles.gd
 @export var enemies_per_wave: int = 4
 @export var total_enemies: int = 12
 @export var enemy_scene: PackedScene = preload("res://src/entities/enemies/BondedSerf.tscn")
+@export var boss_scene: PackedScene = preload("res://src/entities/enemies/BossWarden.tscn")
 
 var current_stage: int = 1
 var total_waves: int = 3
@@ -23,18 +25,47 @@ var _current_north_gate: StaticBody3D = null
 var _built_rooms: Dictionary = {1: true}
 
 func _ready() -> void:
-	total_waves = base_waves
-	total_enemies = total_waves * enemies_per_wave
+	var start_stage: int = clampi(GlobalEvents.selected_stage, 1, MAX_STAGES)
+	current_stage = start_stage
+	room_center = Vector3(0.0, 0.0, -float(current_stage - 1) * ROOM_STRIDE)
+
+	if current_stage >= MAX_STAGES:
+		total_waves = 1
+		total_enemies = 1
+	else:
+		total_waves = base_waves + (current_stage - 1)
+		total_enemies = total_waves * enemies_per_wave
 
 	GlobalEvents.enemy_killed.connect(_on_enemy_killed)
 	GlobalEvents.stage_intro_completed.connect(_on_intro_completed)
 	GlobalEvents.restart_stage_requested.connect(restart_stage)
 	GlobalEvents.next_stage_continue_requested.connect(_on_next_stage_continue_requested)
 
-	_current_north_gate = get_parent().get_node_or_null("NorthGate") as StaticBody3D
+	if start_stage > 1:
+		var player := get_parent().get_node_or_null("Player")
+		if player:
+			player.global_position = room_center + Vector3(0.0, 0.0, 8.0)
+			if player.has_method("prepare_for_next_stage"):
+				player.prepare_for_next_stage(room_center + Vector3(0.0, 0.0, 8.0))
+		call_deferred("_setup_initial_rooms", start_stage)
+	else:
+		_current_north_gate = get_parent().get_node_or_null("NorthGate") as StaticBody3D
+		call_deferred("_ensure_room_built", 2)
 
 	call_deferred("_broadcast_initial_counts")
-	call_deferred("_ensure_room_built", 2)
+
+func _setup_initial_rooms(start_stage: int) -> void:
+	for s in range(2, mini(start_stage + 1, MAX_STAGES) + 1):
+		_ensure_room_built(s)
+	var room_node := get_parent().get_node_or_null("Room_%02d" % start_stage)
+	if room_node:
+		var entry_gate := room_node.get_node_or_null("EntrySealGate") as StaticBody3D
+		if entry_gate:
+			_set_gate_open(entry_gate, false, true)
+		var trig := room_node.get_node_or_null("RoomEntryTrigger") as Area3D
+		if trig:
+			trig.monitoring = false
+		_current_north_gate = room_node.get_node_or_null("NorthGate") as StaticBody3D if start_stage < MAX_STAGES else null
 
 func _broadcast_initial_counts() -> void:
 	GlobalEvents.stage_info_updated.emit(current_stage, total_waves, total_enemies)
@@ -47,6 +78,18 @@ func _on_intro_completed() -> void:
 func start_wave(wave_num: int) -> void:
 	current_wave = wave_num
 	var stage_at_start := current_stage
+
+	# Chamber 03 is the Final Sanctum Boss Fight
+	if current_stage >= MAX_STAGES:
+		_show_announcement(
+			"✦ CHAMBER 03 — SANCTUM BOSS ✦\n[PAQUITO — THE HEAVENLY FIST ENTERS]",
+			Color(1.0, 0.35, 0.22)
+		)
+		await get_tree().create_timer(0.7).timeout
+		if stage_finished or current_stage != stage_at_start:
+			return
+		_spawn_boss(room_center + Vector3(0.0, 0.0, -7.0))
+		return
 
 	if wave_num == 1:
 		_show_announcement(
@@ -109,15 +152,33 @@ func _spawn_enemy(pos: Vector3, is_attacker: bool, hp: float, attack_int: float)
 	get_parent().add_child(enemy)
 	enemy.global_position = pos
 
+	var final_hp := hp * (1.35 if GlobalEvents.challenge_mode else 1.0)
 	if "is_attacker" in enemy:
 		enemy.is_attacker = is_attacker
 	if "max_health" in enemy:
-		enemy.max_health = hp
-		enemy.current_health = hp
+		enemy.max_health = final_hp
+		enemy.current_health = final_hp
 	if "attack_interval" in enemy:
 		enemy.attack_interval = attack_int
 
 	active_enemies.append(enemy)
+
+func _spawn_boss(pos: Vector3) -> void:
+	if not boss_scene:
+		return
+
+	VFXManager.spawn_shockwave(pos, 4.8, Color(1.0, 0.18, 0.25))
+	VFXManager.spawn_shockwave(pos, 3.2, Color(1.0, 0.75, 0.25))
+
+	var boss = boss_scene.instantiate() as Node3D
+	get_parent().add_child(boss)
+	boss.global_position = pos
+	if GlobalEvents.challenge_mode and "max_health" in boss:
+		boss.max_health = boss.max_health * 1.35
+		boss.current_health = boss.max_health
+		if boss.has_method("_update_ui"):
+			boss._update_ui()
+	active_enemies.append(boss)
 
 func _on_enemy_killed(enemy: Node3D) -> void:
 	if active_enemies.has(enemy):
@@ -158,18 +219,27 @@ func _complete_stage() -> void:
 	var crit2: bool = (deaths <= 1)
 	var crit3: bool = (deaths <= 2)
 
+	var stars: int = int(crit1) + int(crit2) + int(crit3)
+	GlobalEvents.stage_cleared[current_stage] = true
+	var prev_best: int = int(GlobalEvents.stage_best_stars.get(current_stage, 0))
+	GlobalEvents.stage_best_stars[current_stage] = maxi(prev_best, stars)
+
 	GlobalEvents.stage_completed.emit(crit1, crit2, crit3, deaths)
 
 func _on_next_stage_continue_requested() -> void:
+	if current_stage >= MAX_STAGES:
+		return
 	var next_stage := current_stage + 1
-	var next_waves := base_waves + (next_stage - 1)
+	var next_waves := 1 if next_stage >= MAX_STAGES else base_waves + (next_stage - 1)
 	_ensure_room_built(next_stage)
 	_set_gate_open(_current_north_gate, true, false)
 	GlobalEvents.next_stage_gate_opened.emit(next_stage, next_waves)
-	_show_announcement(
-		"✦ NORTH GATE UNLOCKED ✦\n[WALK NORTH INTO CHAMBER %02d — %d WAVES]" % [next_stage, next_waves],
-		Color(0.2, 0.95, 0.95)
+	var gate_msg := (
+		"✦ SANCTUM GATE UNLOCKED ✦\n[WALK NORTH INTO CHAMBER %02d — BOSS FIGHT]" % next_stage
+		if next_stage >= MAX_STAGES
+		else "✦ NORTH GATE UNLOCKED ✦\n[WALK NORTH INTO CHAMBER %02d — %d WAVES]" % [next_stage, next_waves]
 	)
+	_show_announcement(gate_msg, Color(0.2, 0.95, 0.95))
 
 func _set_gate_open(gate: StaticBody3D, open: bool, instant: bool = false) -> void:
 	if not gate or not is_instance_valid(gate):
@@ -199,7 +269,7 @@ func _set_gate_open(gate: StaticBody3D, open: bool, instant: bool = false) -> vo
 				VFXManager.spawn_shockwave(gate.global_position - Vector3(0.0, 1.5, 0.0), 4.2, Color(0.95, 0.15, 0.2))
 
 func _ensure_room_built(stage_num: int) -> void:
-	if _built_rooms.has(stage_num):
+	if stage_num > MAX_STAGES or _built_rooms.has(stage_num):
 		return
 	_built_rooms[stage_num] = true
 
@@ -263,28 +333,33 @@ func _ensure_room_built(stage_num: int) -> void:
 	# Room main floor (36x1x36)
 	_add_static_box(room_root, "Floor", Vector3(0.0, -0.5, rz), Vector3(36.0, 1.0, 36.0), Vector3(36.0, 1.0, 36.0), floor_mat, 0.0, 3)
 
-	# Perimeter walls (South & North split around 8m doorway)
+	# Perimeter walls (South split around 8m doorway; North split for Chamber 2, sealed Sanctum wall for Chamber 3 Boss room)
+	var is_boss_room := (stage_num >= MAX_STAGES)
 	_add_static_box(room_root, "Wall_South_West", Vector3(-11.0, 2.0, rz + 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
 	_add_static_box(room_root, "Wall_South_East", Vector3(11.0, 2.0, rz + 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
 	_add_static_box(room_root, "Wall_West", Vector3(-18.0, 2.0, rz), Vector3(1.0, 4.0, 36.0), Vector3(1.0, 3.2, 36.0), wall_mat, -0.4)
 	_add_static_box(room_root, "Wall_East", Vector3(18.0, 2.0, rz), Vector3(1.0, 4.0, 36.0), Vector3(1.0, 3.2, 36.0), wall_mat, -0.4)
-	_add_static_box(room_root, "Wall_North_West", Vector3(-11.0, 2.0, rz - 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
-	_add_static_box(room_root, "Wall_North_East", Vector3(11.0, 2.0, rz - 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
+
+	var north_gate: StaticBody3D = null
+	if is_boss_room:
+		_add_static_box(room_root, "Wall_North_Sanctum", Vector3(0.0, 2.0, rz - 18.0), Vector3(36.0, 4.0, 1.0), Vector3(36.0, 3.2, 1.0), wall_mat, -0.4)
+	else:
+		_add_static_box(room_root, "Wall_North_West", Vector3(-11.0, 2.0, rz - 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
+		_add_static_box(room_root, "Wall_North_East", Vector3(11.0, 2.0, rz - 18.0), Vector3(14.0, 4.0, 1.0), Vector3(14.0, 3.2, 1.0), wall_mat, -0.4)
+		north_gate = _create_gate(room_root, "NorthGate", Vector3(0.0, 2.0, rz - 18.0), Color(0.95, 0.15, 0.2, 0.45))
+		_set_gate_open(north_gate, false, true)
 
 	# South entry gate (starts OPEN so player walks in freely, seals behind player on trigger)
 	var entry_gate := _create_gate(room_root, "EntrySealGate", Vector3(0.0, 2.0, rz + 18.0), Color(0.95, 0.15, 0.2, 0.45))
 	_set_gate_open(entry_gate, true, true)
 
-	# North exit gate (starts LOCKED until this stage is cleared)
-	var north_gate := _create_gate(room_root, "NorthGate", Vector3(0.0, 2.0, rz - 18.0), Color(0.95, 0.15, 0.2, 0.45))
-	_set_gate_open(north_gate, false, true)
-
-	# 4 Interior pillars with glowing caps & lights
+	# 4 Interior pillars (pushed slightly wider in Chamber 3 Boss room for clear arena center)
+	var p_dist: float = 10.5 if is_boss_room else 8.0
 	var pillar_offsets := [
-		Vector3(-8.0, 2.0, -8.0),
-		Vector3(8.0, 2.0, -8.0),
-		Vector3(-8.0, 2.0, 8.0),
-		Vector3(8.0, 2.0, 8.0),
+		Vector3(-p_dist, 2.0, -p_dist),
+		Vector3(p_dist, 2.0, -p_dist),
+		Vector3(-p_dist, 2.0, p_dist),
+		Vector3(p_dist, 2.0, p_dist),
 	]
 	for idx in range(pillar_offsets.size()):
 		var p_body := StaticBody3D.new()
@@ -424,15 +499,20 @@ func _on_room_entered(
 	_set_gate_open(entry_gate, false, false)
 
 	current_stage = stage_num
-	total_waves = base_waves + (current_stage - 1)
-	total_enemies = total_waves * enemies_per_wave
+	if current_stage >= MAX_STAGES:
+		total_waves = 1
+		total_enemies = 1
+	else:
+		total_waves = base_waves + (current_stage - 1)
+		total_enemies = total_waves * enemies_per_wave
 	enemies_killed = 0
 	current_wave = 0
 	stage_finished = false
 	room_center = Vector3(0.0, 0.0, -float(current_stage - 1) * ROOM_STRIDE)
 	_current_north_gate = north_gate
 
-	call_deferred("_ensure_room_built", current_stage + 1)
+	if current_stage < MAX_STAGES:
+		call_deferred("_ensure_room_built", current_stage + 1)
 
 	if body.has_method("prepare_for_next_stage"):
 		body.prepare_for_next_stage(room_center + Vector3(0.0, 0.0, 8.0))

@@ -1,0 +1,131 @@
+[gd_scene format=3 uid="uid://c9bosswarden03"]
+
+[ext_resource type="Script" path="res://src/entities/enemies/BossWarden.gd" id="1_boss"]
+[ext_resource type="Script" path="res://src/combat/Hitbox3D.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://src/combat/Hurtbox3D.gd" id="3_hurtbox"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/models/boss_paquito.glb" id="4_paquito_glb"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_boss_root"]
+radius = 0.65
+height = 2.35
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_boss_telegraph"]
+transparency = 1
+albedo_color = Color(1, 0.28, 0.14, 0.45)
+emission_enabled = true
+emission = Color(1, 0.35, 0.12, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_boss_ring"]
+material = SubResource("StandardMaterial3D_boss_telegraph")
+top_radius = 1.6
+bottom_radius = 1.6
+height = 0.05
+
+[sub_resource type="BoxMesh" id="BoxMesh_charge_lane"]
+material = SubResource("StandardMaterial3D_boss_telegraph")
+size = Vector3(2.2, 0.05, 8.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_boss_hitbox"]
+size = Vector3(2.8, 1.8, 2.8)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_boss_hurtbox"]
+radius = 0.78
+height = 2.4
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_boss_bb"]
+viewport_path = NodePath("SubViewport")
+
+[node name="BossWarden" type="CharacterBody3D" groups=["enemies"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_boss")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0)
+shape = SubResource("CapsuleShape3D_boss_root")
+
+[node name="ModelHolder" type="Node3D" parent="."]
+
+[node name="BossRig" parent="ModelHolder" instance=ExtResource("4_paquito_glb")]
+transform = Transform3D(-1.15, 0, 0, 0, 1.15, 0, 0, 0, -1.15, 0, 0, 0)
+
+[node name="BossAuraLight" type="OmniLight3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+light_color = Color(1, 0.48, 0.18, 1)
+light_energy = 1.8
+omni_range = 6.5
+
+[node name="TelegraphRing" type="MeshInstance3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.3)
+mesh = SubResource("CylinderMesh_boss_ring")
+
+[node name="ChargeLane" type="MeshInstance3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -4.5)
+mesh = SubResource("BoxMesh_charge_lane")
+
+[node name="EnemyHitbox" type="Area3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -1.4)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ModelHolder/EnemyHitbox"]
+shape = SubResource("BoxShape3D_boss_hitbox")
+
+[node name="Hurtbox3D" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0)
+collision_layer = 8
+collision_mask = 4
+script = ExtResource("3_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox3D"]
+shape = SubResource("CapsuleShape3D_boss_hurtbox")
+
+[node name="SubViewport" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(260, 86)
+
+[node name="BillboardUI" type="VBoxContainer" parent="SubViewport"]
+offset_right = 260.0
+offset_bottom = 86.0
+theme_override_constants/separation = 3
+
+[node name="BossNameLabel" type="Label" parent="SubViewport/BillboardUI"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 13
+text = "PAQUITO // HEAVENLY FIST"
+horizontal_alignment = 1
+
+[node name="ChampStacksLabel" type="Label" parent="SubViewport/BillboardUI"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.25, 1)
+theme_override_font_sizes/font_size = 11
+text = "CHAMP STANCE: ◇ ◇ ◇"
+horizontal_alignment = 1
+
+[node name="ShieldBar" type="ProgressBar" parent="SubViewport/BillboardUI"]
+modulate = Color(1, 0.85, 0.25, 1)
+custom_minimum_size = Vector2(260, 8)
+layout_mode = 2
+value = 0.0
+show_percentage = false
+
+[node name="HPBar" type="ProgressBar" parent="SubViewport/BillboardUI"]
+custom_minimum_size = Vector2(260, 15)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="PostureBar" type="ProgressBar" parent="SubViewport/BillboardUI"]
+custom_minimum_size = Vector2(260, 8)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0)
+billboard = 1
+texture = SubResource("ViewportTexture_boss_bb")

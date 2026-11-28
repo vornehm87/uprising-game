@@ -34,6 +34,8 @@ extends CanvasLayer
 # Victory Screen
 @onready var victory_screen: Control = $VictoryScreen
 @onready var victory_dim_overlay: ColorRect = $VictoryScreen/VictoryDimOverlay
+@onready var victory_title_label: Label = $VictoryScreen/VictoryCenterBox/VictoryTitle
+@onready var victory_subtitle_label: Label = $VictoryScreen/VictoryCenterBox/VictorySubtitle
 @onready var rating_stars_label: Label = $VictoryScreen/VictoryCenterBox/RatingStarsLabel
 @onready var vic_crit1_label: Label = $VictoryScreen/VictoryCenterBox/CriteriaPanel/Margin/CriteriaVBox/VicCrit1Label
 @onready var vic_crit2_label: Label = $VictoryScreen/VictoryCenterBox/CriteriaPanel/Margin/CriteriaVBox/VicCrit2Label
@@ -136,12 +138,20 @@ func _on_stage_info_updated(stage_num: int, total_waves: int, total_enemies: int
 	current_stage_num = stage_num
 	current_total_waves = total_waves
 	max_enemies = total_enemies
-	if stage_title_label:
-		stage_title_label.text = "STAGE %02d // BLOOD SACRAMENT (%d WAVES)" % [stage_num, total_waves]
-	if intro_title_label:
-		intro_title_label.text = "STAGE %02d // CHAMBER %02d" % [stage_num, stage_num]
-	if intro_subtitle_label:
-		intro_subtitle_label.text = "PURGE %d HOSTILES ACROSS %d WAVES // DIE NO MORE THAN 2 TIMES" % [total_enemies, total_waves]
+	if stage_num >= 3:
+		if stage_title_label:
+			stage_title_label.text = "CHAMBER 03 // FINAL BOSS"
+		if intro_title_label:
+			intro_title_label.text = "CHAMBER 03 // SANCTUM RING"
+		if intro_subtitle_label:
+			intro_subtitle_label.text = "DEFEAT PAQUITO — THE HEAVENLY FIST // DIE NO MORE THAN 2 TIMES"
+	else:
+		if stage_title_label:
+			stage_title_label.text = "CHAMBER %02d // BLOOD SACRAMENT (%d WAVES)" % [stage_num, total_waves]
+		if intro_title_label:
+			intro_title_label.text = "CHAMBER %02d // %d WAVES" % [stage_num, total_waves]
+		if intro_subtitle_label:
+			intro_subtitle_label.text = "PURGE %d HOSTILES ACROSS %d WAVES // DIE NO MORE THAN 2 TIMES" % [total_enemies, total_waves]
 	_update_objectives_display()
 
 func _on_enemy_count_updated(killed: int, total: int) -> void:
@@ -220,8 +230,9 @@ func _on_stage_completed(crit1: bool, crit2: bool, crit3: bool, total_deaths: in
 	rating_stars_label.text = stars_text.strip_edges()
 	
 	# Criteria lines
-	vic_crit1_label.text = "★ CRITERION 1: Clear all %d enemies [%d/%d]  -  %s" % [
-		max_enemies,
+	var crit1_target := "Defeat Paquito" if current_stage_num >= 3 else "Clear all %d enemies" % max_enemies
+	vic_crit1_label.text = "★ CRITERION 1: %s [%d/%d]  -  %s" % [
+		crit1_target,
 		current_killed, max_enemies,
 		"ACHIEVED" if crit1 else "FAILED"
 	]
@@ -239,8 +250,24 @@ func _on_stage_completed(crit1: bool, crit2: bool, crit3: bool, total_deaths: in
 	]
 	vic_crit3_label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.4) if crit3 else Color(0.9, 0.35, 0.4))
 	
-	if vic_next_stage_button:
-		vic_next_stage_button.text = "▶  STAGE %02d (%d WAVES)" % [current_stage_num + 1, current_total_waves + 1]
+	if current_stage_num >= 3:
+		if victory_title_label:
+			victory_title_label.text = "SANCTUM CONQUERED"
+		if victory_subtitle_label:
+			victory_subtitle_label.text = "ALL 3 CHAMBERS & BOSS CLEARED"
+		if vic_next_stage_button:
+			vic_next_stage_button.visible = false
+	else:
+		if victory_title_label:
+			victory_title_label.text = "CHAMBER CLEARED"
+		if victory_subtitle_label:
+			victory_subtitle_label.text = "ALL SACRAMENT HOSTILES SLAIN"
+		if vic_next_stage_button:
+			vic_next_stage_button.visible = true
+			if current_stage_num == 2:
+				vic_next_stage_button.text = "▶  CHAMBER 03 (BOSS FIGHT)"
+			else:
+				vic_next_stage_button.text = "▶  CHAMBER 02 (4 WAVES)"
 	
 	victory_dim_overlay.modulate.a = 0.0
 	var tw = create_tween()

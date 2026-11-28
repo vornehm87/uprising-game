@@ -78,6 +78,10 @@ var anim_player: AnimationPlayer = null
 var current_anim_name: String = ""
 var _last_knock_dir: Vector3 = Vector3(0.0, 0.0, 1.0)
 var _ragdoll_sim: PhysicalBoneSimulator3D = null
+var _turn_bank: float = 0.0
+var _sprint_lean: float = 0.0
+var _intro_tween: Tween = null
+var _victory_pose_tween: Tween = null
 
 func _ready() -> void:
 	spawn_position = global_position
@@ -91,7 +95,7 @@ func _ready() -> void:
 		melee_hitbox.attacker = self
 		melee_hitbox.deactivate()
 	
-	GlobalEvents.stage_intro_started.connect(func(): input_enabled = false)
+	GlobalEvents.stage_intro_started.connect(_on_stage_intro_started)
 	GlobalEvents.stage_intro_completed.connect(func(): if not is_defeated and not is_victory: input_enabled = true)
 	GlobalEvents.stage_victory_cutscene_started.connect(play_victory_pose)
 	GlobalEvents.next_stage_gate_opened.connect(func(_next_stage: int, _next_waves: int): exit_victory_to_explore())
@@ -135,7 +139,7 @@ func _process(delta: float) -> void:
 	_update_timers(delta)
 	if input_enabled:
 		_handle_combat_inputs()
-	_update_locomotion_animation()
+	_update_locomotion_animation(delta)
 
 func _physics_process(delta: float) -> void:
 	if is_defeated or is_dead or is_victory:
@@ -170,15 +174,48 @@ func _update_timers(delta: float) -> void:
 		if overclock_timer <= 0.0:
 			_end_overclock()
 
-func _update_locomotion_animation() -> void:
+func _on_stage_intro_started() -> void:
+	input_enabled = false
+	if is_defeated or is_victory:
+		return
+	_restore_skeleton_and_anim_state(true)
+
+func _update_locomotion_animation(delta: float = 0.016) -> void:
 	if is_attacking or is_dashing or is_parrying or is_defeated or is_dead or is_victory:
 		return
-	
-	var horizontal_speed = Vector2(velocity.x, velocity.z).length()
-	if horizontal_speed > 0.35 and input_dir.length() > 0.05:
-		_play_anim("run", 0.12)
+
+	if not input_enabled:
+		_play_anim("idle", 0.15, 1.0)
+		if anim_player and current_anim_name == "idle":
+			anim_player.speed_scale = 1.0
+		_sprint_lean = lerpf(_sprint_lean, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+		_turn_bank = lerpf(_turn_bank, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+		model_holder.rotation.x = _sprint_lean
+		model_holder.rotation.z = _turn_bank
+		return
+
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	var effective_max: float = maxf(1.0, move_speed * (overclock_move_mult if is_overclocked else 1.0))
+	var speed_ratio: float = clampf(horizontal_speed / effective_max, 0.0, 1.45)
+
+	var running_now: bool = (current_anim_name == "run")
+	var should_run: bool = (horizontal_speed > 0.35 or input_dir.length() > 0.08) if not running_now else (horizontal_speed > 0.2 or input_dir.length() > 0.05)
+
+	if should_run and horizontal_speed > 0.25:
+		var run_speed_scale: float = clampf(0.75 + speed_ratio * 0.60, 0.75, 1.55)
+		_play_anim("run", 0.14, 1.0)
+		if anim_player and current_anim_name == "run":
+			anim_player.speed_scale = run_speed_scale
+		_sprint_lean = lerpf(_sprint_lean, -0.10 * minf(1.15, speed_ratio), clampf(12.0 * delta, 0.0, 1.0))
 	else:
-		_play_anim("idle", 0.15)
+		_play_anim("idle", 0.18, 1.0)
+		if anim_player and current_anim_name == "idle":
+			anim_player.speed_scale = 1.0
+		_sprint_lean = lerpf(_sprint_lean, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+
+	_turn_bank = lerpf(_turn_bank, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+	model_holder.rotation.x = _sprint_lean
+	model_holder.rotation.z = _turn_bank
 
 func _play_anim(anim_name: String, blend_time: float = 0.1, custom_speed: float = 1.0) -> void:
 	if not anim_player or is_defeated:
@@ -189,6 +226,7 @@ func _play_anim(anim_name: String, blend_time: float = 0.1, custom_speed: float 
 		return
 		
 	current_anim_name = anim_name
+	anim_player.speed_scale = 1.0
 	anim_player.play(anim_name, blend_time, custom_speed)
 
 func _update_rotation(delta: float) -> void:
@@ -199,6 +237,8 @@ func _update_rotation(delta: float) -> void:
 		if input_dir.length() > 0.05:
 			if not is_attacking:
 				var target_angle := atan2(-input_dir.x, -input_dir.z)
+				var angle_diff := wrapf(target_angle - model_holder.rotation.y, -PI, PI)
+				_turn_bank = clampf(lerpf(_turn_bank, -angle_diff * 0.24, clampf(14.0 * delta, 0.0, 1.0)), -0.15, 0.15)
 				model_holder.rotation.y = lerp_angle(model_holder.rotation.y, target_angle, rotation_speed * delta)
 				look_target = global_position + input_dir
 	else:
@@ -306,20 +346,41 @@ func _execute_dash() -> void:
 	else:
 		dash_direction = -model_holder.global_transform.basis.z.normalized()
 	
-	_play_anim("dash", 0.06, 1.2)
+	var dash_anim_spd := 1.55 if is_overclocked else 1.30
+	_play_anim("dash", 0.05, dash_anim_spd)
 	AudioManager.play_sfx("dash", 0.08)
-	VFXManager.spawn_dash_burst(global_position, dash_direction)
-	
+	VFXManager.spawn_dash_wind_vfx(global_position, dash_direction, is_overclocked)
+
+	if strike_trail_anchor:
+		strike_trail_anchor.position = Vector3(0.0, 0.95, 0.15)
+	if motion_trail:
+		if is_overclocked:
+			motion_trail.set_trail_colors(Color(1.0, 0.45, 0.2, 0.9), Color(0.8, 0.15, 0.05, 0.0))
+		else:
+			motion_trail.set_trail_colors(Color(0.65, 0.95, 1.0, 0.85), Color(0.25, 0.7, 0.95, 0.0))
+		motion_trail.start_trail()
+
 	var tween = create_tween().set_parallel(true)
-	tween.tween_property(model_holder, "scale", Vector3(0.85, 0.75, 1.3), 0.08)
-	
-	await get_tree().create_timer(dash_duration).timeout
-	
+	tween.tween_property(model_holder, "rotation:x", -0.34, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(model_holder, "rotation:z", 0.0, 0.07)
+	tween.tween_property(model_holder, "position:y", -0.05, 0.07)
+	tween.tween_property(model_holder, "scale", Vector3(0.95, 0.94, 1.12), 0.07)
+
+	await get_tree().create_timer(dash_duration * 0.42).timeout
+	if is_dashing and not is_defeated:
+		VFXManager.spawn_dash_wind_vfx(global_position, dash_direction, is_overclocked)
+
+	await get_tree().create_timer(dash_duration * 0.58).timeout
+
 	is_dashing = false
 	is_invulnerable = false
-	var restore_tween = create_tween()
-	restore_tween.tween_property(model_holder, "scale", Vector3.ONE, 0.08)
-	_update_locomotion_animation()
+	if motion_trail:
+		motion_trail.stop_trail()
+	var restore_tween = create_tween().set_parallel(true)
+	restore_tween.tween_property(model_holder, "rotation:x", 0.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	restore_tween.tween_property(model_holder, "position:y", 0.0, 0.09)
+	restore_tween.tween_property(model_holder, "scale", Vector3.ONE, 0.09)
+	_update_locomotion_animation(0.016)
 
 func _execute_parry() -> void:
 	if use_wasd_rotation and input_dir.length() > 0.05:
@@ -332,12 +393,21 @@ func _execute_parry() -> void:
 	
 	_play_anim("parry_guard", 0.05, 1.0)
 	AudioManager.play_sfx("parry_guard", 0.05)
+	var facing := -model_holder.global_transform.basis.z.normalized()
+	VFXManager.spawn_parry_stance_vfx(global_position, facing)
+
+	var brace_tw := create_tween().set_parallel(true)
+	brace_tw.tween_property(model_holder, "rotation:x", 0.08, 0.06)
+	brace_tw.tween_property(model_holder, "position:y", -0.04, 0.06)
 	
 	await get_tree().create_timer(parry_duration).timeout
 	
 	if is_parrying:
 		is_parrying = false
-		_update_locomotion_animation()
+		var unbrace_tw := create_tween().set_parallel(true)
+		unbrace_tw.tween_property(model_holder, "rotation:x", 0.0, 0.08)
+		unbrace_tw.tween_property(model_holder, "position:y", 0.0, 0.08)
+		_update_locomotion_animation(0.016)
 
 func _execute_attack() -> void:
 	is_attacking = true
@@ -401,14 +471,33 @@ func _execute_attack() -> void:
 	if strike_trail_anchor:
 		strike_trail_anchor.position = trail_pos
 	if motion_trail:
+		if is_overclocked:
+			motion_trail.set_trail_colors(Color(1.0, 0.42, 0.18, 0.92), Color(0.55, 0.05, 0.08, 0.0))
+		elif is_heavy:
+			motion_trail.set_trail_colors(Color(1.0, 0.78, 0.25, 0.92), Color(0.75, 0.08, 0.12, 0.0))
+		else:
+			motion_trail.set_trail_colors(Color(0.92, 0.15, 0.22, 0.88), Color(0.35, 0.02, 0.04, 0.0))
 		motion_trail.start_trail()
 	
 	var facing = -model_holder.global_transform.basis.z.normalized()
 	velocity = facing * lunge_speed
 	
 	var anim_speed := overclock_attack_speed_mult if is_overclocked else 1.0
+	current_anim_name = ""
 	_play_anim(anim_name, 0.04, anim_speed)
 	AudioManager.play_sfx("swing", 0.1)
+
+	# Secondary body commitment: crisp forward lean & airborne lift on combo-3 heavy kick
+	var atk_tw := create_tween().set_parallel(true)
+	atk_tw.tween_property(model_holder, "rotation:x", -0.14 if not is_heavy else -0.22, windup_time + active_time * 0.4)
+	atk_tw.tween_property(model_holder, "rotation:z", 0.0, 0.05)
+	if is_heavy:
+		atk_tw.tween_property(model_holder, "position:y", 0.16, windup_time + active_time * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		atk_tw.chain().set_parallel(true)
+		atk_tw.tween_property(model_holder, "position:y", 0.0, active_time * 0.65 + recover_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		atk_tw.tween_property(model_holder, "rotation:x", 0.0, active_time * 0.65 + recover_time)
+	else:
+		atk_tw.chain().tween_property(model_holder, "rotation:x", 0.0, active_time * 0.6 + recover_time)
 	
 	await get_tree().create_timer(windup_time).timeout
 	if not is_attacking or is_defeated:
@@ -429,15 +518,19 @@ func _execute_attack() -> void:
 		
 	await get_tree().create_timer(recover_time).timeout
 	is_attacking = false
+	model_holder.position.y = 0.0
+	model_holder.rotation.x = 0.0
 	
 	combo_index = (combo_index + 1) % 3
-	_update_locomotion_animation()
+	_update_locomotion_animation(0.016)
 
 func _cancel_attack() -> void:
 	if melee_hitbox:
 		melee_hitbox.deactivate()
 	if motion_trail:
 		motion_trail.stop_trail()
+	model_holder.position.y = 0.0
+	model_holder.rotation.x = 0.0
 	is_attacking = false
 
 func is_invulnerable_state() -> bool:
@@ -461,12 +554,17 @@ func trigger_parry_success(hitbox: Hitbox3D) -> void:
 	_add_stim(stim_per_parry)
 	HitStopManager.trigger_parry_freeze()
 	VFXManager.spawn_shockwave(global_position, 4.2, Color(0.2, 0.8, 1.0))
+
+	var flare_tw := create_tween().set_parallel(true)
+	flare_tw.tween_property(model_holder, "rotation:x", -0.14, 0.06)
+	flare_tw.tween_property(model_holder, "position:y", 0.0, 0.06)
+	flare_tw.chain().tween_property(model_holder, "rotation:x", 0.0, 0.12)
 	
 	if hitbox.attacker and hitbox.attacker.has_method("take_parry_counter"):
 		hitbox.attacker.take_parry_counter(60.0)
 		
 	GlobalEvents.parry_successful.emit(hitbox.attacker)
-	_update_locomotion_animation()
+	_update_locomotion_animation(0.016)
 
 func take_damage(amount: float, _stagger: float, knockback: float, from_pos: Vector3) -> void:
 	if is_invulnerable or is_dead or is_defeated:
@@ -486,9 +584,12 @@ func take_damage(amount: float, _stagger: float, knockback: float, from_pos: Vec
 	_last_knock_dir = knock_dir
 	velocity += knock_dir * knockback
 	
-	var tween = create_tween()
-	tween.tween_property(model_holder, "scale", Vector3(1.15, 0.85, 1.15), 0.06)
-	tween.tween_property(model_holder, "scale", Vector3.ONE, 0.08)
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(model_holder, "rotation:x", 0.16, 0.06)
+	tween.tween_property(model_holder, "scale", Vector3(1.10, 0.90, 1.10), 0.06)
+	tween.chain().set_parallel(true)
+	tween.tween_property(model_holder, "rotation:x", 0.0, 0.12)
+	tween.tween_property(model_holder, "scale", Vector3.ONE, 0.12)
 	
 	if current_health <= 0.0:
 		_handle_player_death()
@@ -515,12 +616,16 @@ func _trigger_respawn() -> void:
 	var death_title = "FLESH COMPROMISED // REVIVING (DEATH %d/%d)" % [death_count, max_allowed_deaths]
 	GlobalEvents.damage_number_requested.emit(global_position + Vector3(0, 2.2, 0), death_title, Color(1.0, 0.4, 0.2))
 	
-	_play_anim("idle", 0.1)
-	var tw = create_tween()
-	tw.tween_property(model_holder, "scale", Vector3(1.2, 0.6, 1.2), 0.2)
-	tw.tween_property(model_holder, "scale", Vector3.ONE, 0.2)
+	_play_anim("parry_guard", 0.08, 0.7)
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(model_holder, "position:y", -0.24, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(model_holder, "rotation:x", 0.24, 0.24)
+	tw.chain().set_parallel(true)
+	tw.tween_property(model_holder, "position:y", 0.0, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(model_holder, "rotation:x", 0.0, 0.34)
 	
 	await get_tree().create_timer(0.6).timeout
+	_play_anim("idle", 0.14)
 	
 	current_health = max_health
 	GlobalEvents.player_health_changed.emit(current_health, max_health)
@@ -732,8 +837,10 @@ func play_victory_pose() -> void:
 				start_rots[idx] = cur_rot
 				end_rots[idx] = cur_rot * Quaternion.from_euler(offsets[bname])
 
-		var pose_tw = create_tween()
-		pose_tw.tween_method(func(t: float) -> void:
+		if _victory_pose_tween and _victory_pose_tween.is_valid():
+			_victory_pose_tween.kill()
+		_victory_pose_tween = create_tween()
+		_victory_pose_tween.tween_method(func(t: float) -> void:
 			if not is_instance_valid(skel) or not is_victory:
 				return
 			for idx in start_rots.keys():
@@ -742,17 +849,47 @@ func play_victory_pose() -> void:
 
 	VFXManager.spawn_shockwave(global_position, 3.6, Color(1.0, 0.85, 0.25))
 
-func exit_victory_to_explore() -> void:
-	is_victory = false
-	is_invulnerable = false
-	input_enabled = true
+func _restore_skeleton_and_anim_state(play_idle_immediately: bool = true) -> void:
+	if _victory_pose_tween and _victory_pose_tween.is_valid():
+		_victory_pose_tween.kill()
+		_victory_pose_tween = null
+	if _intro_tween and _intro_tween.is_valid():
+		_intro_tween.kill()
+		_intro_tween = null
+
+	model_holder.position = Vector3.ZERO
+	model_holder.rotation.x = 0.0
+	model_holder.rotation.z = 0.0
+	model_holder.scale = Vector3.ONE
+	_turn_bank = 0.0
+	_sprint_lean = 0.0
+
 	var skel: Skeleton3D = _find_skeleton(model_holder)
 	if skel:
 		skel.clear_bones_global_pose_override()
-		for b in range(skel.get_bone_count()):
-			skel.set_bone_pose_rotation(b, Quaternion.IDENTITY)
-	current_anim_name = ""
-	_play_anim("idle", 0.15)
+		skel.reset_bone_poses()
+
+	if anim_player:
+		for anim_name in ["idle", "run"]:
+			if anim_player.has_animation(anim_name):
+				var anim = anim_player.get_animation(anim_name)
+				if anim:
+					anim.loop_mode = Animation.LOOP_LINEAR
+		anim_player.speed_scale = 1.0
+		if play_idle_immediately:
+			anim_player.stop()
+			current_anim_name = ""
+			_play_anim("idle", 0.0, 1.0)
+
+func exit_victory_to_explore() -> void:
+	is_victory = false
+	is_invulnerable = false
+	is_attacking = false
+	is_dashing = false
+	is_parrying = false
+	combo_index = 0
+	input_enabled = true
+	_restore_skeleton_and_anim_state(true)
 
 func prepare_for_next_stage(new_spawn: Vector3) -> void:
 	spawn_position = new_spawn
@@ -762,7 +899,13 @@ func prepare_for_next_stage(new_spawn: Vector3) -> void:
 	is_defeated = false
 	is_victory = false
 	is_invulnerable = false
+	is_attacking = false
+	is_dashing = false
+	is_parrying = false
+	combo_index = 0
+	input_dir = Vector3.ZERO
 	velocity = Vector3.ZERO
+	_restore_skeleton_and_anim_state(true)
 	GlobalEvents.player_health_changed.emit(current_health, max_health)
 	GlobalEvents.player_death_occurred.emit(0, max_allowed_deaths)
 
@@ -781,6 +924,8 @@ func reset_player() -> void:
 	model_holder.position = Vector3.ZERO
 	model_holder.rotation = Vector3.ZERO
 	model_holder.scale = Vector3.ONE
+	_turn_bank = 0.0
+	_sprint_lean = 0.0
 	
 	var skel: Skeleton3D = _find_skeleton(model_holder)
 	if _ragdoll_sim and is_instance_valid(_ragdoll_sim):
@@ -789,9 +934,7 @@ func reset_player() -> void:
 		_ragdoll_sim = null
 	if skel:
 		skel.clear_bones_global_pose_override()
-		for b in range(skel.get_bone_count()):
-			skel.set_bone_pose_rotation(b, Quaternion.IDENTITY)
-			skel.set_bone_pose_position(b, Vector3.ZERO)
+		skel.reset_bone_poses()
 			
 	var body_col := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if body_col:
