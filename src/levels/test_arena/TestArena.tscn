@@ -9,14 +9,17 @@
 
 [sub_resource type="Environment" id="Environment_arena"]
 background_mode = 1
-background_color = Color(0.05, 0.06, 0.08, 1)
+background_color = Color(0.04, 0.045, 0.065, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.2, 0.22, 0.28, 1)
+ambient_light_color = Color(0.22, 0.2, 0.26, 1)
 ambient_light_energy = 0.85
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.5
-glow_bloom = 0.15
+glow_intensity = 0.65
+glow_bloom = 0.2
+fog_enabled = true
+fog_light_color = Color(0.08, 0.05, 0.07, 1)
+fog_density = 0.016
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(36, 1, 36)
@@ -32,6 +35,12 @@ size = Vector3(36, 1, 36)
 [sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
 size = Vector3(36, 4, 1)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_north_seg"]
+size = Vector3(14, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gate"]
+size = Vector3(8, 4, 1)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pillar"]
 transparency = 1
 albedo_color = Color(0.22, 0.24, 0.3, 1)
@@ -44,6 +53,112 @@ size = Vector3(1.4, 4, 1.4)
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_pillar"]
 height = 4.0
 radius = 0.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+albedo_color = Color(0.11, 0.12, 0.16, 1)
+metallic = 0.45
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_tall"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(36, 3.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_north_seg"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(14, 3.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gate_barrier"]
+transparency = 1
+albedo_color = Color(0.95, 0.15, 0.2, 0.45)
+emission_enabled = true
+emission = Color(1, 0.2, 0.25, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_gate_barrier"]
+material = SubResource("StandardMaterial3D_gate_barrier")
+size = Vector3(8, 3.2, 0.35)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_low"]
+material = SubResource("StandardMaterial3D_wall")
+size = Vector3(36, 0.7, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_helion_glow"]
+albedo_color = Color(0.95, 0.2, 0.15, 1)
+emission_enabled = true
+emission = Color(1, 0.22, 0.12, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar_cap"]
+material = SubResource("StandardMaterial3D_helion_glow")
+size = Vector3(1.5, 0.22, 1.5)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tank"]
+material = SubResource("StandardMaterial3D_helion_glow")
+top_radius = 0.55
+bottom_radius = 0.55
+height = 2.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crate"]
+albedo_color = Color(0.18, 0.19, 0.22, 1)
+metallic = 0.3
+roughness = 0.75
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+material = SubResource("StandardMaterial3D_crate")
+size = Vector3(1.8, 1.2, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
+size = Vector3(1.8, 1.2, 1.8)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_embers"]
+emission_shape = 3
+emission_box_extents = Vector3(16, 0.5, 16)
+direction = Vector3(0, 1, 0)
+spread = 20.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.4
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.5
+scale_max = 1.2
+color = Color(1, 0.35, 0.15, 0.75)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember"]
+material = SubResource("StandardMaterial3D_helion_glow")
+radius = 0.04
+height = 0.08
+radial_segments = 6
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rubble"]
+albedo_color = Color(0.15, 0.16, 0.2, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_scrap_rust"]
+albedo_color = Color(0.22, 0.14, 0.12, 1)
+metallic = 0.55
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="BoxMesh_rubble_s"]
+material = SubResource("StandardMaterial3D_rubble")
+size = Vector3(0.28, 0.12, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rubble_m"]
+material = SubResource("StandardMaterial3D_rubble")
+size = Vector3(0.55, 0.16, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_slab_broken"]
+material = SubResource("StandardMaterial3D_rubble")
+size = Vector3(1.15, 0.07, 0.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_scrap_plate"]
+material = SubResource("StandardMaterial3D_scrap_rust")
+size = Vector3(0.85, 0.04, 0.58)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pipe_debris"]
+material = SubResource("StandardMaterial3D_scrap_rust")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 1.15
 
 [node name="TestArena" type="Node3D"]
 
@@ -66,11 +181,35 @@ shape = SubResource("BoxShape3D_floor")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
 mesh = SubResource("BoxMesh_floor")
 
-[node name="Wall_North" type="StaticBody3D" parent="."]
+[node name="Wall_North_West" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 2, -18)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_North_West"]
+shape = SubResource("BoxShape3D_wall_north_seg")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall_North_West"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+mesh = SubResource("BoxMesh_wall_north_seg")
+
+[node name="Wall_North_East" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 2, -18)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_North_East"]
+shape = SubResource("BoxShape3D_wall_north_seg")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall_North_East"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+mesh = SubResource("BoxMesh_wall_north_seg")
+
+[node name="NorthGate" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -18)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_North"]
-shape = SubResource("BoxShape3D_wall")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NorthGate"]
+shape = SubResource("BoxShape3D_gate")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="NorthGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+mesh = SubResource("BoxMesh_gate_barrier")
 
 [node name="Wall_South" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 18)
@@ -78,17 +217,29 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 18)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_South"]
 shape = SubResource("BoxShape3D_wall")
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall_South"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.65, 0)
+mesh = SubResource("BoxMesh_wall_low")
+
 [node name="Wall_West" type="StaticBody3D" parent="."]
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -18, 2, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_West"]
 shape = SubResource("BoxShape3D_wall")
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall_West"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+mesh = SubResource("BoxMesh_wall_tall")
+
 [node name="Wall_East" type="StaticBody3D" parent="."]
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 18, 2, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Wall_East"]
 shape = SubResource("BoxShape3D_wall")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall_East"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+mesh = SubResource("BoxMesh_wall_tall")
 
 [node name="Pillars" type="Node3D" parent="."]
 
@@ -97,6 +248,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, -8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Pillars/Pillar1"]
 mesh = SubResource("BoxMesh_pillar")
+
+[node name="HelionCap" type="MeshInstance3D" parent="Pillars/Pillar1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+mesh = SubResource("BoxMesh_pillar_cap")
+
+[node name="BrazierLight" type="OmniLight3D" parent="Pillars/Pillar1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+light_color = Color(1, 0.3, 0.18, 1)
+light_energy = 1.2
+omni_range = 8.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pillars/Pillar1"]
 shape = SubResource("CylinderShape3D_pillar")
@@ -107,6 +268,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, -8)
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Pillars/Pillar2"]
 mesh = SubResource("BoxMesh_pillar")
 
+[node name="HelionCap" type="MeshInstance3D" parent="Pillars/Pillar2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+mesh = SubResource("BoxMesh_pillar_cap")
+
+[node name="BrazierLight" type="OmniLight3D" parent="Pillars/Pillar2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+light_color = Color(1, 0.3, 0.18, 1)
+light_energy = 1.2
+omni_range = 8.0
+
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pillars/Pillar2"]
 shape = SubResource("CylinderShape3D_pillar")
 
@@ -115,6 +286,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 2, 8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Pillars/Pillar3"]
 mesh = SubResource("BoxMesh_pillar")
+
+[node name="HelionCap" type="MeshInstance3D" parent="Pillars/Pillar3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+mesh = SubResource("BoxMesh_pillar_cap")
+
+[node name="BrazierLight" type="OmniLight3D" parent="Pillars/Pillar3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+light_color = Color(1, 0.3, 0.18, 1)
+light_energy = 1.2
+omni_range = 8.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pillars/Pillar3"]
 shape = SubResource("CylinderShape3D_pillar")
@@ -125,8 +306,169 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 8)
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Pillars/Pillar4"]
 mesh = SubResource("BoxMesh_pillar")
 
+[node name="HelionCap" type="MeshInstance3D" parent="Pillars/Pillar4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+mesh = SubResource("BoxMesh_pillar_cap")
+
+[node name="BrazierLight" type="OmniLight3D" parent="Pillars/Pillar4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+light_color = Color(1, 0.3, 0.18, 1)
+light_energy = 1.2
+omni_range = 8.0
+
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pillars/Pillar4"]
 shape = SubResource("CylinderShape3D_pillar")
+
+[node name="ArenaProps" type="Node3D" parent="."]
+
+[node name="HelionTank_NW" type="MeshInstance3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 1.3, -15.5)
+mesh = SubResource("CylinderMesh_tank")
+
+[node name="HelionTank_NE" type="MeshInstance3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.3, -15.5)
+mesh = SubResource("CylinderMesh_tank")
+
+[node name="HelionTank_N1" type="MeshInstance3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.3, -16.5)
+mesh = SubResource("CylinderMesh_tank")
+
+[node name="HelionTank_N2" type="MeshInstance3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.3, -16.5)
+mesh = SubResource("CylinderMesh_tank")
+
+[node name="Crate_NW" type="StaticBody3D" parent="ArenaProps"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -12.8, 0.6, -12.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ArenaProps/Crate_NW"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaProps/Crate_NW"]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="Crate_NE" type="StaticBody3D" parent="ArenaProps"]
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 12.8, 0.6, -12.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ArenaProps/Crate_NE"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaProps/Crate_NE"]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="Crate_SW" type="StaticBody3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0.6, 11.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ArenaProps/Crate_SW"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaProps/Crate_SW"]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="Crate_SE" type="StaticBody3D" parent="ArenaProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.6, 11.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ArenaProps/Crate_SE"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaProps/Crate_SE"]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="ArenaEmbers" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+amount = 64
+lifetime = 3.5
+process_material = SubResource("ParticleProcessMaterial_embers")
+draw_pass_1 = SubResource("SphereMesh_ember")
+
+[node name="ArenaDebris" type="Node3D" parent="."]
+
+[node name="Slab_P1" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.920505, 0.0348995, 0.38918, -0.04, 0.9992, 0, -0.388868, -0.015567, 0.921161, -6.9, 0.03, -7.2)
+mesh = SubResource("BoxMesh_slab_broken")
+
+[node name="Rubble_P1a" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -7.2, 0.08, -8.8)
+mesh = SubResource("BoxMesh_rubble_m")
+
+[node name="Rubble_P1b" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.766044, 0, -0.642788, 0, 1, 0, 0.642788, 0, 0.766044, -8.9, 0.06, -7.4)
+mesh = SubResource("BoxMesh_rubble_s")
+
+[node name="Slab_P2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.882948, -0.02998, -0.468516, 0.033953, 0.999423, 0, 0.468246, -0.015908, 0.883457, 7.1, 0.03, -7.1)
+mesh = SubResource("BoxMesh_slab_broken")
+
+[node name="Rubble_P2a" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, 0.5, 9.0, 0.08, -8.3)
+mesh = SubResource("BoxMesh_rubble_m")
+
+[node name="Scrap_P2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 6.6, 0.02, -8.9)
+mesh = SubResource("BoxMesh_scrap_plate")
+
+[node name="Rubble_P3a" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -7.0, 0.08, 7.4)
+mesh = SubResource("BoxMesh_rubble_m")
+
+[node name="Pipe_P3" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.5, -0.866025, 0, 0, 0, -1, 0.866025, 0.5, 0, -9.1, 0.06, 8.6)
+mesh = SubResource("CylinderMesh_pipe_debris")
+
+[node name="Slab_P4" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 7.2, 0.03, 7.0)
+mesh = SubResource("BoxMesh_slab_broken")
+
+[node name="Rubble_P4a" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, 0.642788, 8.8, 0.06, 8.9)
+mesh = SubResource("BoxMesh_rubble_s")
+
+[node name="Scrap_Mid1" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.819152, 0, -0.573576, 0, 1, 0, 0.573576, 0, 0.819152, -2.4, 0.02, -4.2)
+mesh = SubResource("BoxMesh_scrap_plate")
+
+[node name="Rubble_Mid1" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, -2.0, 0.06, -4.6)
+mesh = SubResource("BoxMesh_rubble_s")
+
+[node name="Pipe_Mid2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.866025, 0.5, 0, 0, 0, -1, -0.5, 0.866025, 0, 2.8, 0.06, -2.2)
+mesh = SubResource("CylinderMesh_pipe_debris")
+
+[node name="Rubble_Mid2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.422618, 0, -0.906308, 0, 1, 0, 0.906308, 0, 0.422618, 3.2, 0.06, -1.7)
+mesh = SubResource("BoxMesh_rubble_s")
+
+[node name="Slab_Mid3" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -1.6, 0.025, 2.3)
+mesh = SubResource("BoxMesh_slab_broken")
+
+[node name="Scrap_Mid4" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 4.6, 0.02, 3.2)
+mesh = SubResource("BoxMesh_scrap_plate")
+
+[node name="Rubble_EdgeN1" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, -11.4, 0.08, -13.6)
+mesh = SubResource("BoxMesh_rubble_m")
+
+[node name="Pipe_EdgeN2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.258819, -0.965926, 0, 0, 0, -1, 0.965926, 0.258819, 0, 11.6, 0.06, -13.4)
+mesh = SubResource("CylinderMesh_pipe_debris")
+
+[node name="Rubble_EdgeW" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, -14.2, 0.08, -2.5)
+mesh = SubResource("BoxMesh_rubble_m")
+
+[node name="Scrap_EdgeE" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.573576, 0, -0.819152, 0, 1, 0, 0.819152, 0, 0.573576, 14.0, 0.02, 1.8)
+mesh = SubResource("BoxMesh_scrap_plate")
+
+[node name="Rubble_EdgeS1" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, -10.8, 0.06, 12.2)
+mesh = SubResource("BoxMesh_rubble_s")
+
+[node name="Slab_EdgeS2" type="MeshInstance3D" parent="ArenaDebris"]
+transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, 10.6, 0.03, 12.6)
+mesh = SubResource("BoxMesh_slab_broken")
 
 [node name="TorchLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)

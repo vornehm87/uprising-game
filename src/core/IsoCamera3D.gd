@@ -27,6 +27,11 @@ enum CameraProfile {
 @export var intro_duration: float = 3.0
 var is_intro_active: bool = false
 var _intro_tween: Tween = null
+var is_outro_active: bool = false
+var _outro_tween: Tween = null
+var _defeat_track_skel: Skeleton3D = null
+var _defeat_track_bone_idx: int = -1
+var _defeat_track_pos: Vector3 = Vector3.ZERO
 
 @export_group("Mouse Lead (Optional)")
 ## When false, camera movement ignores mouse and tracks movement/velocity (mobile friendly)
@@ -79,7 +84,17 @@ func _ready() -> void:
 		HitStopManager.screen_shake_requested.connect(add_trauma)
 		
 	if GlobalEvents:
-		GlobalEvents.restart_stage_requested.connect(func(): start_stage_intro(intro_duration))
+		GlobalEvents.restart_stage_requested.connect(func():
+			is_outro_active = false
+			_defeat_track_skel = null
+			_defeat_track_bone_idx = -1
+			if _outro_tween and _outro_tween.is_valid():
+				_outro_tween.kill()
+			start_stage_intro(intro_duration)
+		)
+		GlobalEvents.stage_victory_cutscene_started.connect(play_victory_cutscene)
+		GlobalEvents.stage_defeat_cutscene_started.connect(play_defeat_cutscene)
+		GlobalEvents.next_stage_gate_opened.connect(func(_next_stage: int, _next_waves: int): end_outro_to_gameplay())
 		
 	call_deferred("_check_automated_capture")
 	if enable_stage_intro:
@@ -127,6 +142,87 @@ func start_stage_intro(duration: float = 3.0) -> void:
 		is_intro_active = false
 		GlobalEvents.stage_intro_completed.emit()
 	)
+
+func play_victory_cutscene() -> void:
+	if not target:
+		return
+	
+	is_intro_active = false
+	if _intro_tween and _intro_tween.is_valid():
+		_intro_tween.kill()
+	if _outro_tween and _outro_tween.is_valid():
+		_outro_tween.kill()
+		
+	is_outro_active = true
+	
+	var facing: Vector3 = Vector3(0.0, 0.0, -1.0)
+	if "model_holder" in target and target.model_holder:
+		facing = -target.model_holder.global_transform.basis.z.normalized()
+	elif target is Node3D:
+		facing = -target.global_transform.basis.z.normalized()
+	if facing.length() < 0.1:
+		facing = Vector3(0.0, 0.0, -1.0)
+		
+	var right_vec: Vector3 = facing.cross(Vector3.UP).normalized()
+	
+	# Phase 1 (0.0s -> 1.3s): Zoom to the playable character (full-body heroic angle)
+	var mid_offset: Vector3 = (facing * 2.65) + (right_vec * 0.42) + Vector3(0.0, 1.32, 0.0)
+	var mid_focus: Vector3 = Vector3(0.0, 1.02, 0.0)
+	var mid_fov: float = 34.0
+	
+	# Phase 3 (1.9s -> 3.0s): End with a tight zoom into the character (upper body & face framed cleanly)
+	var end_offset: Vector3 = (facing * 1.68) + (right_vec * 0.16) + Vector3(0.0, 1.42, 0.0)
+	var end_focus: Vector3 = Vector3(0.0, 1.36, 0.0)
+	var end_fov: float = 32.0
+	
+	_outro_tween = create_tween()
+	_outro_tween.set_parallel(true)
+	_outro_tween.tween_property(self, "current_offset", mid_offset, 1.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_outro_tween.tween_property(self, "current_focus", mid_focus, 1.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_outro_tween.tween_property(self, "fov", mid_fov, 1.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	
+	_outro_tween.chain().tween_interval(0.6)
+	
+	var zoom_in = _outro_tween.chain().set_parallel(true)
+	zoom_in.tween_property(self, "current_offset", end_offset, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	zoom_in.tween_property(self, "current_focus", end_focus, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	zoom_in.tween_property(self, "fov", end_fov, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	
+	_outro_tween.chain().tween_callback(func():
+		GlobalEvents.stage_victory_cutscene_completed.emit()
+	)
+
+func end_outro_to_gameplay() -> void:
+	is_outro_active = false
+	_defeat_track_skel = null
+	_defeat_track_bone_idx = -1
+	if _outro_tween and _outro_tween.is_valid():
+		_outro_tween.kill()
+
+func play_defeat_cutscene(_knock_dir: Vector3) -> void:
+	if not target:
+		return
+		
+	is_intro_active = false
+	if _intro_tween and _intro_tween.is_valid():
+		_intro_tween.kill()
+	if _outro_tween and _outro_tween.is_valid():
+		_outro_tween.kill()
+		
+	is_outro_active = true
+	_defeat_track_pos = target.global_position
+	_defeat_track_skel = target.find_child("*Skeleton3D*", true, false) as Skeleton3D
+	_defeat_track_bone_idx = _defeat_track_skel.find_bone("腰") if _defeat_track_skel else -1
+	
+	# Dramatic low-angle zoom down onto the ragdolled character
+	var defeat_offset := Vector3(0.95, 1.75, 2.25)
+	var defeat_focus := Vector3(0.0, 0.22, 0.0)
+	var defeat_fov := 33.0
+	
+	_outro_tween = create_tween().set_parallel(true)
+	_outro_tween.tween_property(self, "current_offset", defeat_offset, 1.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_outro_tween.tween_property(self, "current_focus", defeat_focus, 1.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_outro_tween.tween_property(self, "fov", defeat_fov, 1.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _check_automated_capture() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -204,9 +300,14 @@ func _process(delta: float) -> void:
 	if not target:
 		return
 		
-	if is_intro_active:
-		global_position = target.global_position + current_offset
-		look_at(target.global_position + current_focus, Vector3.UP)
+	if is_intro_active or is_outro_active:
+		var anchor_pos: Vector3 = target.global_position
+		if is_outro_active and _defeat_track_skel and _defeat_track_bone_idx != -1:
+			var bone_world: Vector3 = _defeat_track_skel.to_global(_defeat_track_skel.get_bone_global_pose(_defeat_track_bone_idx).origin)
+			_defeat_track_pos = _defeat_track_pos.lerp(bone_world, 6.0 * delta)
+			anchor_pos = _defeat_track_pos
+		global_position = anchor_pos + current_offset
+		look_at(anchor_pos + current_focus, Vector3.UP)
 		return
 	
 	# Smoothly interpolate profile offsets and FOV

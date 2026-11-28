@@ -1,0 +1,96 @@
+[gd_scene format=3 uid="uid://d3lax2hm7serf"]
+
+[ext_resource type="Script" path="res://src/entities/enemies/TrainingDummy.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/combat/Hitbox3D.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://src/combat/Hurtbox3D.gd" id="3_hurtbox"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/models/bonded_serf.glb" id="4_serf_glb"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_root"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_telegraph"]
+transparency = 1
+albedo_color = Color(1, 0.1, 0.1, 0.45)
+emission_enabled = true
+emission = Color(1, 0, 0, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_telegraph"]
+material = SubResource("StandardMaterial3D_telegraph")
+top_radius = 1.4
+bottom_radius = 1.4
+height = 0.05
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
+size = Vector3(1.2, 1.2, 2.0)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.5
+height = 1.9
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_billboard"]
+viewport_path = NodePath("SubViewport")
+
+[node name="BondedSerf" type="CharacterBody3D" groups=["enemies"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_enemy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_root")
+
+[node name="ModelHolder" type="Node3D" parent="."]
+
+[node name="BondedSerfModel" parent="ModelHolder" instance=ExtResource("4_serf_glb")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="TelegraphMarker" type="MeshInstance3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.0)
+mesh = SubResource("CylinderMesh_telegraph")
+
+[node name="EnemyHitbox" type="Area3D" parent="ModelHolder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -1.0)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ModelHolder/EnemyHitbox"]
+shape = SubResource("BoxShape3D_hitbox")
+
+[node name="Hurtbox3D" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+collision_layer = 8
+collision_mask = 4
+script = ExtResource("3_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox3D"]
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="SubViewport" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(160, 40)
+
+[node name="BillboardUI" type="VBoxContainer" parent="SubViewport"]
+offset_right = 160.0
+offset_bottom = 40.0
+theme_override_constants/separation = 4
+
+[node name="HPBar" type="ProgressBar" parent="SubViewport/BillboardUI"]
+custom_minimum_size = Vector2(160, 14)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="PostureBar" type="ProgressBar" parent="SubViewport/BillboardUI"]
+custom_minimum_size = Vector2(160, 8)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+billboard = 1
+texture = SubResource("ViewportTexture_billboard")

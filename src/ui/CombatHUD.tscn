@@ -22,6 +22,20 @@ bg_color = Color(0.1, 0.1, 0.12, 0.6)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dash_fill"]
 bg_color = Color(0.15, 0.75, 0.95, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stim_bg"]
+bg_color = Color(0.12, 0.08, 0.1, 0.75)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stim_fill"]
+bg_color = Color(0.95, 0.55, 0.12, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_dark"]
 bg_color = Color(0.07, 0.07, 0.09, 0.82)
 border_width_left = 2
@@ -83,6 +97,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [node name="CombatHUD" type="CanvasLayer" groups=["hud"]]
+process_mode = 3
 script = ExtResource("1_hud")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
@@ -135,6 +150,21 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_dash_fill")
 max_value = 0.8
 value = 0.8
 show_percentage = false
+
+[node name="StimBar" type="ProgressBar" parent="MarginContainer/VBoxContainer/HeaderHBox/TopBar"]
+custom_minimum_size = Vector2(340, 12)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_styles/background = SubResource("StyleBoxFlat_stim_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_stim_fill")
+value = 40.0
+show_percentage = false
+
+[node name="StimLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderHBox/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.65, 0.25, 1)
+theme_override_font_sizes/font_size = 12
+text = "HELION STIM: 40% [STRIKE / PARRY TO CHARGE]"
 
 [node name="TopSpacer" type="Control" parent="MarginContainer/VBoxContainer/HeaderHBox"]
 layout_mode = 2
@@ -238,7 +268,9 @@ theme_override_font_sizes/font_size = 12
 text = "[W/A/S/D] MOVE   [MOUSE] AIM   [C] TOGGLE POV (HADES / MLBB)
 [LMB] RAPIER 3-HIT COMBO (DASH-CANCELABLE)
 [RMB] DEFENSIVE PARRY (SHATTERS POSTURE)
-[SPACE] CELLULAR DASH (ZZZ PERFECT DODGE)"
+[SPACE] CELLULAR DASH (ZZZ PERFECT DODGE)
+[Q] ADRENALINE STIM OVERCLOCK (AT 100%)
+[ESC] PAUSE / AUDIO SETTINGS"
 
 [node name="AnnouncementLabel" type="Label" parent="."]
 anchors_preset = 8
@@ -423,9 +455,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
+offset_left = -400.0
 offset_top = -250.0
-offset_right = 360.0
+offset_right = 400.0
 offset_bottom = 250.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -498,6 +530,16 @@ layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
+[node name="VicNextStageButton" type="Button" parent="VictoryScreen/VictoryCenterBox/VicButtonsHBox"]
+custom_minimum_size = Vector2(220, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+text = "▶  NEXT STAGE"
+
 [node name="VicTryAgainButton" type="Button" parent="VictoryScreen/VictoryCenterBox/VicButtonsHBox"]
 custom_minimum_size = Vector2(220, 50)
 layout_mode = 2
@@ -513,6 +555,128 @@ custom_minimum_size = Vector2(220, 50)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
 theme_override_font_sizes/font_size = 16
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_sec_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_sec_normal")
+text = "⌂  MAIN MENU"
+
+[node name="PauseMenu" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseDimOverlay" type="ColorRect" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.035, 0.05, 0.78)
+
+[node name="PauseCenter" type="CenterContainer" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PausePanel" type="PanelContainer" parent="PauseMenu/PauseCenter"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_dark")
+
+[node name="Margin" type="MarginContainer" parent="PauseMenu/PauseCenter/PausePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="PauseMenu/PauseCenter/PausePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PauseTitle" type="Label" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "OPERATION PAUSED"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="MasterVolRow" type="HBoxContainer" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MasterVolLabel" type="Label" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox/MasterVolRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "MASTER VOLUME"
+
+[node name="MasterVolumeSlider" type="HSlider" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox/MasterVolRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.85
+
+[node name="SfxVolRow" type="HBoxContainer" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SfxVolLabel" type="Label" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox/SfxVolRow"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "SFX VOLUME"
+
+[node name="SfxVolumeSlider" type="HSlider" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox/SfxVolRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.9
+
+[node name="Spacer" type="Control" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+text = "▶  RESUME"
+
+[node name="PauseRestartButton" type="Button" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_sec_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_sec_normal")
+text = "↻  RESTART STAGE"
+
+[node name="PauseMainMenuButton" type="Button" parent="PauseMenu/PauseCenter/PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_sec_hover")
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_sec_normal")

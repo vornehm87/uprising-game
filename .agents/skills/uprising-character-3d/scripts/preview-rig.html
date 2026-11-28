@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Uprising Character 3D — Keyframe & QA Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #101216;
+      color: #e4e8ef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden;
+    }
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+    #workspace {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+    }
+    #viewport {
+      flex: 1 1 auto;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #hud {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      width: 292px;
+      max-height: calc(100% - 16px);
+      overflow-y: auto;
+      background: rgba(16, 18, 24, 0.90);
+      border: 1px solid #2f3542;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #hud.compact-bar {
+      width: auto;
+      right: 8px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      gap: 6px 10px;
+    }
+    #hud.compact-bar #stats {
+      display: none;
+    }
+    h1 { font-size: 12px; color: #d4af37; letter-spacing: 0.05em; }
+    h2 {
+      font-size: 11px;
+      color: #d4af37;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid #262c38;
+      padding-bottom: 3px;
+      margin-top: 4px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .col { display: flex; flex-direction: column; gap: 4px; }
+    button, select, input[type="text"], input[type="number"] {
+      background: #1c212b;
+      color: #e4e8ef;
+      border: 1px solid #384050;
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-family: inherit;
+    }
+    button, select { cursor: pointer; }
+    button:hover { border-color: #38d9ff; }
+    button.active { background: #263244; border-color: #d4af37; color: #fff; }
+    button.primary { background: #1e3a4c; border-color: #38d9ff; color: #e8f8ff; }
+    button.gold { background: #3b2f16; border-color: #d4af37; color: #ffe799; }
+    button.danger { background: #3a1c20; border-color: #e05561; color: #ffd5d8; }
+    label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; }
+    #stats, #save-status {
+      background: #0b0d11;
+      border: 1px solid #232834;
+      border-radius: 4px;
+      padding: 5px 7px;
+      line-height: 1.45;
+      color: #9aa5b5;
+      white-space: pre-wrap;
+      font-size: 10.5px;
+    }
+    #save-status { display: none; color: #86efac; }
+    #save-status.err { color: #fca5a5; border-color: #7f1d1d; }
+
+    /* Right DaVinci Inspector */
+    #inspector {
+      display: none;
+      width: 318px;
+      flex: 0 0 318px;
+      background: #14171f;
+      border-left: 1px solid #2b313e;
+      padding: 10px;
+      overflow-y: auto;
+      font-size: 11px;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #inspector.open { display: flex; }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 22px 1fr 54px;
+      gap: 6px;
+      align-items: center;
+    }
+    .slider-row input[type="range"] { width: 100%; accent-color: #d4af37; }
+    .slider-row input[type="number"] { width: 54px; text-align: right; padding: 2px 4px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .field { display: flex; flex-direction: column; gap: 2px; }
+    .field span { color: #8d97a8; font-size: 10px; }
+    #curve-canvas {
+      width: 100%;
+      height: 86px;
+      background: #0c0e13;
+      border: 1px solid #272d3a;
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* Bottom DaVinci Timeline Dock */
+    #timeline-dock {
+      display: none;
+      flex: 0 0 132px;
+      background: #12151c;
+      border-top: 1px solid #2b313e;
+      padding: 8px 12px;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11px;
+      user-select: none;
+    }
+    #timeline-dock.open { display: flex; }
+    #kf-track-wrap {
+      position: relative;
+      flex: 1;
+      background: #0a0c10;
+      border: 1px solid #282e3b;
+      border-radius: 5px;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+    #kf-ruler {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .kf-hold-bar {
+      position: absolute;
+      top: 18px;
+      height: 22px;
+      background: rgba(56, 217, 255, 0.14);
+      border-top: 1px solid rgba(56, 217, 255, 0.4);
+      border-bottom: 1px solid rgba(56, 217, 255, 0.4);
+      pointer-events: none;
+    }
+    .kf-seg-label {
+      position: absolute;
+      top: 4px;
+      font-size: 9.5px;
+      color: #6b7688;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .kf-diamond {
+      position: absolute;
+      top: 29px;
+      width: 14px;
+      height: 14px;
+      background: #d4af37;
+      border: 1.5px solid #101216;
+      transform: translate(-50%, -50%) rotate(45deg);
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 5;
+      transition: transform 0.08s, background 0.08s;
+    }
+    .kf-diamond:hover {
+      background: #ffe074;
+      transform: translate(-50%, -50%) rotate(45deg) scale(1.18);
+    }
+    .kf-diamond.active {
+      background: #38d9ff;
+      border-color: #ffffff;
+      box-shadow: 0 0 8px rgba(56, 217, 255, 0.75);
+      transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
+    }
+    .kf-name-tag {
+      position: absolute;
+      top: 42px;
+      font-size: 9.5px;
+      color: #aab4c4;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #playhead-needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #38d9ff;
+      box-shadow: 0 0 6px #38d9ff;
+      z-index: 4;
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+    .hidden { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="workspace">
+      <div id="viewport">
+        <div id="hud">
+          <div class="row" style="justify-content: space-between;">
+            <h1>UPRISING // CHARACTER QA</h1>
+            <button id="toggle-mode" class="primary">View GLB</button>
+          </div>
+          <div class="row" id="cam-buttons">
+            <button data-cam="gameplay" class="active">Gameplay (-54°)</button>
+            <button data-cam="hero">3/4 Close</button>
+            <button data-cam="hands">Hands/Upper</button>
+            <button data-cam="front">Front (+Z)</button>
+            <button data-cam="side">Side (+X)</button>
+            <button data-cam="back">Back (-Z)</button>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="toggle-capsule" /> 1.8m Capsule</label>
+            <label><input type="checkbox" id="toggle-skeleton" /> Skeleton</label>
+            <label class="edit-only hidden"><input type="checkbox" id="toggle-dots" checked /> Joint Dots</label>
+            <label class="edit-only hidden"><input type="checkbox" id="toggle-gizmo" checked /> Gizmo</label>
+          </div>
+          <div class="row" id="viewer-transport">
+            <select id="clip-select"><option value="">(no clips)</option></select>
+            <button id="toggle-play">Pause</button>
+          </div>
+          <div class="row" id="speed-buttons">
+            <span>Speed:</span>
+            <button data-speed="0.15">0.15x</button>
+            <button data-speed="0.25">0.25x</button>
+            <button data-speed="0.5">0.5x</button>
+            <button data-speed="1" class="active">1.0x</button>
+          </div>
+          <div class="row" id="viewer-scrubber-row">
+            <button id="step-back">-1f</button>
+            <input type="range" id="time-scrubber" min="0" max="1" step="0.001" value="0" style="flex:1;" />
+            <button id="step-fwd">+1f</button>
+          </div>
+          <div id="time-readout" style="color:#9aa5b5;font-size:11px;">0.00s / 0.00s (frame 0 / 0)</div>
+          <div class="row edit-only hidden" id="save-actions">
+            <button id="btn-save-json" class="primary">Save JSON</button>
+            <button id="btn-save-glb" class="gold">Save &amp; Export GLB</button>
+            <button id="btn-dl-json">Download JSON</button>
+          </div>
+          <div id="save-status"></div>
+          <div id="stats">Loading model...</div>
+        </div>
+      </div>
+
+      <!-- DaVinci Right Inspector -->
+      <aside id="inspector">
+        <h2>JOINT / BONE INSPECTOR</h2>
+        <div class="row">
+          <select id="bone-select" style="flex:1;"></select>
+          <button id="btn-reset-bone">Reset</button>
+        </div>
+        <div class="col" id="bone-rot-sliders">
+          <div class="slider-row">
+            <span style="color:#f87171;">X</span>
+            <input type="range" id="rot-x" min="-180" max="180" step="0.5" value="0" />
+            <input type="number" id="rot-x-num" min="-180" max="180" step="0.5" value="0" />
+          </div>
+          <div class="slider-row">
+            <span style="color:#4ade80;">Y</span>
+            <input type="range" id="rot-y" min="-180" max="180" step="0.5" value="0" />
+            <input type="number" id="rot-y-num" min="-180" max="180" step="0.5" value="0" />
+          </div>
+          <div class="slider-row">
+            <span style="color:#60a5fa;">Z</span>
+            <input type="range" id="rot-z" min="-180" max="180" step="0.5" value="0" />
+            <input type="number" id="rot-z-num" min="-180" max="180" step="0.5" value="0" />
+          </div>
+        </div>
+        <div class="col hidden" id="hips-offset-group">
+          <span style="color:#8d97a8;font-size:10px;">Hips World Offset (m)</span>
+          <div class="slider-row">
+            <span>OX</span>
+            <input type="range" id="hip-x" min="-0.6" max="0.6" step="0.005" value="0" />
+            <input type="number" id="hip-x-num" min="-1" max="1" step="0.005" value="0" />
+          </div>
+          <div class="slider-row">
+            <span>OY</span>
+            <input type="range" id="hip-y" min="-1.0" max="0.5" step="0.005" value="0" />
+            <input type="number" id="hip-y-num" min="-1" max="0.5" step="0.005" value="0" />
+          </div>
+          <div class="slider-row">
+            <span>OZ</span>
+            <input type="range" id="hip-z" min="-0.6" max="0.6" step="0.005" value="0" />
+            <input type="number" id="hip-z-num" min="-1" max="1" step="0.005" value="0" />
+          </div>
+        </div>
+
+        <h2>HAND &amp; FINGER POSES</h2>
+        <div class="grid2">
+          <div class="field">
+            <span>Left Hand Preset</span>
+            <select id="hand-preset-L"></select>
+          </div>
+          <div class="field">
+            <span>Right Hand Preset</span>
+            <select id="hand-preset-R"></select>
+          </div>
+        </div>
+        <details>
+          <summary style="cursor:pointer;color:#9aa5b5;font-size:10.5px;">Per-Finger Curl Fine Tune</summary>
+          <div class="col" style="margin-top:5px;">
+            <div class="row">
+              <span>Side:</span>
+              <button id="finger-side-L" class="active">Left</button>
+              <button id="finger-side-R">Right</button>
+            </div>
+            <div class="slider-row"><span>Idx</span><input type="range" data-finger="index" min="-15" max="105" step="1" value="22" /><input type="number" data-finger-num="index" min="-15" max="105" step="1" value="22" /></div>
+            <div class="slider-row"><span>Mid</span><input type="range" data-finger="middle" min="-15" max="105" step="1" value="26" /><input type="number" data-finger-num="middle" min="-15" max="105" step="1" value="26" /></div>
+            <div class="slider-row"><span>Rng</span><input type="range" data-finger="ring" min="-15" max="105" step="1" value="30" /><input type="number" data-finger-num="ring" min="-15" max="105" step="1" value="30" /></div>
+            <div class="slider-row"><span>Pnk</span><input type="range" data-finger="pinky" min="-15" max="105" step="1" value="34" /><input type="number" data-finger-num="pinky" min="-15" max="105" step="1" value="34" /></div>
+            <div class="slider-row"><span>Thm</span><input type="range" data-finger="thumb" min="-15" max="90" step="1" value="14" /><input type="number" data-finger-num="thumb" min="-15" max="90" step="1" value="14" /></div>
+          </div>
+        </details>
+
+        <h2>POSE UTILITIES</h2>
+        <div class="row">
+          <button id="btn-mirror-pose">Mirror L↔R</button>
+          <button id="btn-copy-pose">Copy</button>
+          <button id="btn-paste-pose">Paste</button>
+          <button id="btn-reset-pose" class="danger">Reset Pose</button>
+        </div>
+
+        <h2>KEYFRAME &amp; FORCE SPLINE</h2>
+        <div class="field">
+          <span>Keyframe Name</span>
+          <input type="text" id="kf-name" value="" />
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <span>Duration (s)</span>
+            <input type="number" id="kf-dur" min="0" max="5" step="0.01" value="0.15" />
+          </div>
+          <div class="field">
+            <span>Hold (s)</span>
+            <input type="number" id="kf-hold" min="0" max="5" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="field">
+          <span>Ease / Force Curve</span>
+          <select id="kf-ease"></select>
+        </div>
+        <div class="col hidden" id="custom-force-group">
+          <div class="slider-row"><span>Acc</span><input type="range" id="fc-accel" min="0.3" max="8" step="0.1" value="3" /><input type="number" id="fc-accel-num" min="0.3" max="8" step="0.1" value="3" /></div>
+          <div class="slider-row"><span>Ovr</span><input type="range" id="fc-over" min="0" max="0.4" step="0.01" value="0.08" /><input type="number" id="fc-over-num" min="0" max="0.4" step="0.01" value="0.08" /></div>
+          <div class="slider-row"><span>Ant</span><input type="range" id="fc-ant" min="0" max="0.4" step="0.01" value="0" /><input type="number" id="fc-ant-num" min="0" max="0.4" step="0.01" value="0" /></div>
+        </div>
+        <canvas id="curve-canvas" width="276" height="86"></canvas>
+        <div class="row">
+          <label><input type="checkbox" id="kf-shake" /> Impact Shake</label>
+          <input type="number" id="kf-shake-amp" min="0.2" max="12" step="0.2" value="2.2" style="width:52px;" title="Amplitude (deg)" />
+          <span style="color:#8d97a8;">°</span>
+          <input type="number" id="kf-shake-freq" min="10" max="120" step="5" value="55" style="width:52px;" title="Frequency (Hz)" />
+          <span style="color:#8d97a8;">Hz</span>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom DaVinci Keyframe Timeline -->
+    <footer id="timeline-dock">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <select id="dock-clip-select"></select>
+          <button id="btn-add-clip">+ Clip</button>
+          <label><input type="checkbox" id="dock-loop" /> Loop</label>
+          <button id="dock-play" class="primary">Play</button>
+          <button id="dock-step-back">-1f</button>
+          <button id="dock-step-fwd">+1f</button>
+          <span id="dock-speed-group" class="row">
+            <button data-speed="0.15">0.15x</button>
+            <button data-speed="0.25">0.25x</button>
+            <button data-speed="0.5">0.5x</button>
+            <button data-speed="1" class="active">1.0x</button>
+          </span>
+          <span id="dock-time-readout" style="color:#9aa5b5;">0.00s / 0.00s</span>
+        </div>
+        <div class="row">
+          <button id="btn-prev-kf">◀</button>
+          <button id="btn-next-kf">▶</button>
+          <button id="btn-add-kf" class="gold">+ ◆ Add</button>
+          <button id="btn-dup-kf">Dup ◆</button>
+          <button id="btn-del-kf" class="danger">Del ◆</button>
+        </div>
+      </div>
+      <div id="kf-track-wrap">
+        <div id="kf-ruler"></div>
+        <div id="playhead-needle" style="left:0%;"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import {
+      EASINGS,
+      HAND_POSES,
+      handPose,
+      mirrorPose,
+      compileClipsFromJson,
+      buildAliasBoneMap,
+      buildRestCache,
+      applyPoseToSkeleton,
+      readBonePoseDelta,
+      resolveEase,
+    } from './lib/anim-kit.mjs';
+
+    const params = new URLSearchParams(window.location.search);
+    const modelUrl = params.get('model') || '';
+    const animsUrl = params.get('anims') || '';
+    const builderUrl = params.get('builder') || '';
+
+    const FPS = 30;
+    const viewportEl = document.getElementById('viewport');
+    const inspectorEl = document.getElementById('inspector');
+    const timelineDockEl = document.getElementById('timeline-dock');
+
+    // -----------------------------------------------------------------------
+    // Three.js Scene, Camera, Renderer, OrbitControls, TransformControls
+    // -----------------------------------------------------------------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161920);
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportEl.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const transformControls = new TransformControls(camera, renderer.domElement);
+    transformControls.setMode('rotate');
+    transformControls.setSize(0.55);
+    const gizmoHelper = transformControls.getHelper();
+    gizmoHelper.visible = false;
+    scene.add(gizmoHelper);
+
+    let isDraggingGizmo = false;
+    transformControls.addEventListener('dragging-changed', (e) => {
+      controls.enabled = !e.value;
+      isDraggingGizmo = e.value;
+    });
+
+    // Ground & Grid (1m = 1 Godot unit)
+    scene.add(new THREE.GridHelper(16, 16, 0x3a4252, 0x242934));
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 30),
+      new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.9, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    scene.add(new THREE.HemisphereLight(0xbcd0ff, 0x262022, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    keyLight.position.set(4, 9, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa8bdd8, 0.7);
+    rimLight.position.set(-4, 4, -5);
+    scene.add(rimLight);
+
+    const capsuleMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.4, 1.0, 8, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38d9ff, wireframe: true, transparent: true, opacity: 0.25 })
+    );
+    capsuleMesh.position.y = 0.9;
+    capsuleMesh.visible = false;
+    scene.add(capsuleMesh);
+
+    scene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.02, 0), 1.1, 0xd4af37));
+
+    function resizeViewport() {
+      const w = Math.max(100, viewportEl.clientWidth);
+      const h = Math.max(100, viewportEl.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function setCameraPreset(preset) {
+      document.querySelectorAll('#cam-buttons button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === preset);
+      });
+      if (preset === 'gameplay') {
+        camera.fov = 38;
+        camera.position.set(0, 13.2, 8.5);
+        controls.target.set(0, 0.9, -1.2);
+      } else if (preset === 'hero') {
+        camera.fov = 40;
+        camera.position.set(1.9, 1.45, 3.2);
+        controls.target.set(0, 0.98, 0);
+      } else if (preset === 'hands') {
+        camera.fov = 34;
+        camera.position.set(0.95, 1.35, 1.35);
+        controls.target.set(0, 1.25, 0.15);
+      } else if (preset === 'front') {
+        camera.fov = 38;
+        camera.position.set(0, 1.0, 3.6);
+        controls.target.set(0, 0.95, 0);
+      } else if (preset === 'side') {
+        camera.fov = 38;
+        camera.position.set(3.6, 1.0, 0);
+        controls.target.set(0, 0.95, 0);
+      } else if (preset === 'back') {
+        camera.fov = 38;
+        camera.position.set(0, 1.0, -3.6);
+        controls.target.set(0, 0.95, 0);
+      }
+      camera.updateProjectionMatrix();
+      controls.update();
+    }
+
+    document.getElementById('cam-buttons').addEventListener('click', (e) => {
+      if (e.target.dataset.cam) setCameraPreset(e.target.dataset.cam);
+    });
+    document.getElementById('toggle-capsule').addEventListener('change', (e) => {
+      capsuleMesh.visible = e.target.checked;
+    });
+
+    // -----------------------------------------------------------------------
+    // Editor & Playback State
+    // -----------------------------------------------------------------------
+    let modelRoot = null;
+    let skelHelper = null;
+    let mixer = null;
+    let activeAction = null;
+    let activeClip = null;
+    let glbClips = [];
+    let compiledClipMap = new Map();
+    let playing = true;
+    let timeScale = 1.0;
+
+    let editMode = false;
+    let animJson = null;
+    let boneMap = new Map();
+    let restCache = null;
+    let activeClipName = '';
+    let selectedKfIdx = 0;
+    let selectedBoneName = 'Chest';
+    let fingerSide = 'L';
+    let copiedPose = null;
+
+    // 3D Joint Dots for clicking bones directly in viewport
+    const jointGroup = new THREE.Group();
+    scene.add(jointGroup);
+    const jointDotList = []; // { boneName, bone, mesh }
+    const dotGeoBody = new THREE.SphereGeometry(0.022, 10, 8);
+    const dotGeoFinger = new THREE.SphereGeometry(0.010, 8, 6);
+    const isFingerBone = (n) => /^(index|middle|ring|pinky|thumb)_\d+_(l|r)$/.test(n);
+
+    // UI Element refs
+    const statsEl = document.getElementById('stats');
+    const saveStatusEl = document.getElementById('save-status');
+    const clipSelect = document.getElementById('clip-select');
+    const dockClipSelect = document.getElementById('dock-clip-select');
+    const playBtn = document.getElementById('toggle-play');
+    const dockPlayBtn = document.getElementById('dock-play');
+    const scrubberEl = document.getElementById('time-scrubber');
+    const timeReadoutEl = document.getElementById('time-readout');
+    const dockTimeReadoutEl = document.getElementById('dock-time-readout');
+    const toggleModeBtn = document.getElementById('toggle-mode');
+    const toggleDotsEl = document.getElementById('toggle-dots');
+    const toggleGizmoEl = document.getElementById('toggle-gizmo');
+    const boneSelectEl = document.getElementById('bone-select');
+    const kfTrackWrap = document.getElementById('kf-track-wrap');
+    const kfRulerEl = document.getElementById('kf-ruler');
+    const playheadNeedleEl = document.getElementById('playhead-needle');
+    const curveCanvas = document.getElementById('curve-canvas');
+
+    function setStatus(msg, isErr = false) {
+      saveStatusEl.style.display = msg ? 'block' : 'none';
+      saveStatusEl.classList.toggle('err', isErr);
+      saveStatusEl.textContent = msg;
+    }
+
+    function updateGizmoVisibility() {
+      const show = editMode && !playing && toggleGizmoEl.checked && boneMap.has(selectedBoneName);
+      if (show) {
+        const bone = boneMap.get(selectedBoneName);
+        transformControls.setSpace(isFingerBone(selectedBoneName) ? 'local' : 'world');
+        transformControls.attach(bone);
+        gizmoHelper.visible = true;
+      } else {
+        transformControls.detach();
+        gizmoHelper.visible = false;
+      }
+      jointGroup.visible = editMode && toggleDotsEl.checked;
+    }
+
+    function setPlaying(next) {
+      playing = next;
+      const label = playing ? 'Pause' : 'Play';
+      playBtn.textContent = label;
+      dockPlayBtn.textContent = label;
+      if (playing && editMode && mixer && activeAction) {
+        // Ensure activeAction resumes smoothly from current playhead
+        activeAction.paused = false;
+      }
+      updateGizmoVisibility();
+    }
+
+    function setSpeed(spd) {
+      timeScale = Number(spd);
+      document.querySelectorAll('#speed-buttons button, #dock-speed-group button').forEach((b) => {
+        b.classList.toggle('active', b.dataset.speed === String(spd));
+      });
+      if (mixer) mixer.timeScale = timeScale;
+    }
+
+    document.getElementById('speed-buttons').addEventListener('click', (e) => {
+      if (e.target.dataset.speed) setSpeed(e.target.dataset.speed);
+    });
+    document.getElementById('dock-speed-group').addEventListener('click', (e) => {
+      if (e.target.dataset.speed) setSpeed(e.target.dataset.speed);
+    });
+
+    function updateTimelineUI() {
+      if (!activeAction || !activeClip) return;
+      const dur = Math.max(0.001, activeClip.duration);
+      const t = ((activeAction.time % dur) + dur) % dur;
+      const norm = t / dur;
+      scrubberEl.value = String(norm);
+      const curF = Math.round(t * FPS);
+      const totF = Math.round(dur * FPS);
+      const txt = `${t.toFixed(2)}s / ${dur.toFixed(2)}s (frame ${curF} / ${totF})`;
+      timeReadoutEl.textContent = txt;
+      dockTimeReadoutEl.textContent = txt;
+      playheadNeedleEl.style.left = `${(norm * 100).toFixed(3)}%`;
+    }
+
+    function seekNorm(norm) {
+      if (!mixer || !activeAction || !activeClip) return;
+      const dur = activeClip.duration;
+      const clamped = Math.max(0, Math.min(1, norm));
+      activeAction.paused = false;
+      activeAction.time = clamped * dur;
+      mixer.update(0);
+      updateTimelineUI();
+    }
+
+    function stepFrames(deltaFrames) {
+      if (!mixer || !activeAction || !activeClip) return;
+      setPlaying(false);
+      const dur = Math.max(0.001, activeClip.duration);
+      const nextT = (((activeAction.time + deltaFrames / FPS) % dur) + dur) % dur;
+      seekNorm(nextT / dur);
+    }
+
+    playBtn.addEventListener('click', () => setPlaying(!playing));
+    dockPlayBtn.addEventListener('click', () => setPlaying(!playing));
+    scrubberEl.addEventListener('input', (e) => {
+      setPlaying(false);
+      seekNorm(Number(e.target.value));
+    });
+    document.getElementById('step-back').addEventListener('click', () => stepFrames(-1));
+    document.getElementById('step-fwd').addEventListener('click', () => stepFrames(1));
+    document.getElementById('dock-step-back').addEventListener('click', () => stepFrames(-1));
+    document.getElementById('dock-step-fwd').addEventListener('click', () => stepFrames(1));
+
+    // -----------------------------------------------------------------------
+    // Edit Mode Helpers (DaVinci Keyframes + Inspector + Spline Curve Graph)
+    // -----------------------------------------------------------------------
+    function getClipDef() {
+      return animJson?.clips?.[activeClipName] || null;
+    }
+
+    function getActiveKeyframe() {
+      const def = getClipDef();
+      if (!def || !def.keyframes.length) return null;
+      selectedKfIdx = Math.max(0, Math.min(def.keyframes.length - 1, selectedKfIdx));
+      return def.keyframes[selectedKfIdx];
+    }
+
+    function computeKeyframeTimes(clipDef) {
+      const kfs = clipDef.keyframes || [];
+      const arr = [];
+      let t = 0;
+      for (let i = 0; i < kfs.length; i++) {
+        const dur = i === 0 ? 0 : (kfs[i].duration ?? 0);
+        t += dur;
+        const hold = kfs[i].hold ?? 0;
+        arr.push({ index: i, arrival: t, holdEnd: t + hold, kf: kfs[i] });
+        t += hold;
+      }
+      return { items: arr, total: Math.max(1 / FPS, t) };
+    }
+
+    function populateEaseAndHandSelects() {
+      const easeSel = document.getElementById('kf-ease');
+      easeSel.innerHTML = '';
+      for (const key of Object.keys(EASINGS)) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = key;
+        easeSel.appendChild(opt);
+      }
+      const custOpt = document.createElement('option');
+      custOpt.value = 'customForce';
+      custOpt.textContent = 'customForce (Accel/Overshoot)';
+      easeSel.appendChild(custOpt);
+
+      for (const side of ['L', 'R']) {
+        const sel = document.getElementById(`hand-preset-${side}`);
+        sel.innerHTML = '<option value="">(custom)</option>';
+        for (const key of Object.keys(HAND_POSES)) {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = key;
+          sel.appendChild(opt);
+        }
+      }
+    }
+
+    function populateBoneSelect() {
+      const groups = [
+        ['Core & Spine', ['Hips', 'Spine', 'spine_02', 'Chest', 'Neck', 'Head']],
+        ['Left Arm', ['Shoulder.L', 'UpperArm.L', 'LowerArm.L', 'Hand.L']],
+        ['Right Arm', ['Shoulder.R', 'UpperArm.R', 'LowerArm.R', 'Hand.R']],
+        ['Left Leg', ['UpperLeg.L', 'LowerLeg.L', 'Foot.L', 'Toe.L']],
+        ['Right Leg', ['UpperLeg.R', 'LowerLeg.R', 'Foot.R', 'Toe.R']],
+        [
+          'Left Fingers',
+          [
+            'index_01_l', 'index_02_l', 'index_03_l',
+            'middle_01_l', 'middle_02_l', 'middle_03_l',
+            'ring_01_l', 'ring_02_l', 'ring_03_l',
+            'pinky_01_l', 'pinky_02_l', 'pinky_03_l',
+            'thumb_01_l', 'thumb_02_l', 'thumb_03_l',
+          ],
+        ],
+        [
+          'Right Fingers',
+          [
+            'index_01_r', 'index_02_r', 'index_03_r',
+            'middle_01_r', 'middle_02_r', 'middle_03_r',
+            'ring_01_r', 'ring_02_r', 'ring_03_r',
+            'pinky_01_r', 'pinky_02_r', 'pinky_03_r',
+            'thumb_01_r', 'thumb_02_r', 'thumb_03_r',
+          ],
+        ],
+      ];
+      boneSelectEl.innerHTML = '';
+      for (const [label, list] of groups) {
+        const og = document.createElement('optgroup');
+        og.label = label;
+        for (const bName of list) {
+          if (!boneMap.has(bName)) continue;
+          const opt = document.createElement('option');
+          opt.value = bName;
+          opt.textContent = bName;
+          og.appendChild(opt);
+        }
+        if (og.children.length > 0) boneSelectEl.appendChild(og);
+      }
+      if (!boneMap.has(selectedBoneName) && boneMap.has('Chest')) selectedBoneName = 'Chest';
+      boneSelectEl.value = selectedBoneName;
+    }
+
+    function drawCurveCanvas(easeSpec) {
+      const ctx = curveCanvas.getContext('2d');
+      const W = curveCanvas.width;
+      const H = curveCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const fn = resolveEase(easeSpec);
+      const padX = 10;
+      const padY = 16;
+      const mapY = (v) => H - padY - v * (H - padY * 2);
+
+      // Baseline guides (0 and 1)
+      ctx.strokeStyle = '#283040';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padX, mapY(0));
+      ctx.lineTo(W - padX, mapY(0));
+      ctx.moveTo(padX, mapY(1));
+      ctx.lineTo(W - padX, mapY(1));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Curve plot
+      ctx.strokeStyle = '#38d9ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const steps = 64;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const val = fn(t);
+        const x = padX + t * (W - padX * 2);
+        const y = mapY(val);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function syncBoneSlidersFromPose() {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      const pose = kf.pose || {};
+      const isFinger = isFingerBone(selectedBoneName);
+      const vec = isFinger
+        ? (pose.local?.[selectedBoneName] || [0, 0, 0])
+        : (pose.world?.[selectedBoneName] || [0, 0, 0]);
+
+      document.getElementById('rot-x').value = String(vec[0]);
+      document.getElementById('rot-x-num').value = String(vec[0]);
+      document.getElementById('rot-y').value = String(vec[1]);
+      document.getElementById('rot-y-num').value = String(vec[1]);
+      document.getElementById('rot-z').value = String(vec[2]);
+      document.getElementById('rot-z-num').value = String(vec[2]);
+
+      const hipsGrp = document.getElementById('hips-offset-group');
+      hipsGrp.classList.toggle('hidden', selectedBoneName !== 'Hips');
+      if (selectedBoneName === 'Hips') {
+        const hp = pose.hipsPos || [0, 0, 0];
+        document.getElementById('hip-x').value = String(hp[0]);
+        document.getElementById('hip-x-num').value = String(hp[0]);
+        document.getElementById('hip-y').value = String(hp[1]);
+        document.getElementById('hip-y-num').value = String(hp[1]);
+        document.getElementById('hip-z').value = String(hp[2]);
+        document.getElementById('hip-z-num').value = String(hp[2]);
+      }
+
+      // Sync hand presets + finger fine tune
+      document.getElementById('hand-preset-L').value = pose.hands?.L || '';
+      document.getElementById('hand-preset-R').value = pose.hands?.R || '';
+      const s = fingerSide === 'L' ? 'l' : 'r';
+      const presetVals = pose.hands?.[fingerSide] ? HAND_POSES[pose.hands[fingerSide]] : null;
+      for (const fname of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
+        const k = `${fname}_01_${s}`;
+        const val = pose.local?.[k]?.[0] ?? (presetVals ? presetVals[fname][0] : 20);
+        const rEl = document.querySelector(`input[data-finger="${fname}"]`);
+        const nEl = document.querySelector(`input[data-finger-num="${fname}"]`);
+        if (rEl) rEl.value = String(val);
+        if (nEl) nEl.value = String(val);
+      }
+
+      // Sync joint dot highlight colors
+      for (const item of jointDotList) {
+        if (item.boneName === selectedBoneName) {
+          item.mesh.material.color.setHex(0xffd147);
+          item.mesh.scale.setScalar(1.5);
+        } else {
+          item.mesh.material.color.setHex(isFingerBone(item.boneName) ? 0x86efac : 0x38d9ff);
+          item.mesh.scale.setScalar(1.0);
+        }
+      }
+    }
+
+    function syncKeyframeInspector() {
+      const def = getClipDef();
+      const kf = getActiveKeyframe();
+      if (!def || !kf) return;
+
+      document.getElementById('dock-loop').checked = !!def.loop;
+      document.getElementById('kf-name').value = kf.name || `Key ${selectedKfIdx + 1}`;
+      const durEl = document.getElementById('kf-dur');
+      durEl.value = String(selectedKfIdx === 0 ? 0 : (kf.duration ?? 0));
+      durEl.disabled = selectedKfIdx === 0;
+      document.getElementById('kf-hold').value = String(kf.hold ?? 0);
+
+      const easeSel = document.getElementById('kf-ease');
+      const customGrp = document.getElementById('custom-force-group');
+      if (kf.ease && typeof kf.ease === 'object' && kf.ease.type === 'force') {
+        easeSel.value = 'customForce';
+        customGrp.classList.remove('hidden');
+        document.getElementById('fc-accel').value = String(kf.ease.accel ?? 3);
+        document.getElementById('fc-accel-num').value = String(kf.ease.accel ?? 3);
+        document.getElementById('fc-over').value = String(kf.ease.overshoot ?? 0.08);
+        document.getElementById('fc-over-num').value = String(kf.ease.overshoot ?? 0.08);
+        document.getElementById('fc-ant').value = String(kf.ease.anticipate ?? 0);
+        document.getElementById('fc-ant-num').value = String(kf.ease.anticipate ?? 0);
+      } else {
+        easeSel.value = typeof kf.ease === 'string' ? kf.ease : 'easeInOutCubic';
+        customGrp.classList.add('hidden');
+      }
+      drawCurveCanvas(kf.ease || 'easeInOutCubic');
+
+      const hasShake = !!kf.shake;
+      document.getElementById('kf-shake').checked = hasShake;
+      document.getElementById('kf-shake-amp').value = String(kf.shake?.ampDeg ?? 2.2);
+      document.getElementById('kf-shake-freq').value = String(kf.shake?.freq ?? 55);
+
+      syncBoneSlidersFromPose();
+    }
+
+    function renderTimelineTrack() {
+      const def = getClipDef();
+      kfRulerEl.innerHTML = '';
+      if (!def) return;
+      const { items, total } = computeKeyframeTimes(def);
+
+      items.forEach((it, idx) => {
+        const pct = (it.arrival / total) * 100;
+        if (it.kf.hold > 0) {
+          const wPct = (it.kf.hold / total) * 100;
+          const hb = document.createElement('div');
+          hb.className = 'kf-hold-bar';
+          hb.style.left = `${pct}%`;
+          hb.style.width = `${wPct}%`;
+          kfRulerEl.appendChild(hb);
+        }
+        if (idx > 0 && it.kf.duration > 0) {
+          const prevEnd = items[idx - 1].holdEnd;
+          const midPct = (((prevEnd + it.arrival) * 0.5) / total) * 100;
+          const lbl = document.createElement('div');
+          lbl.className = 'kf-seg-label';
+          lbl.style.left = `${midPct}%`;
+          lbl.textContent = typeof it.kf.ease === 'object' ? 'force' : (it.kf.ease || 'ease');
+          kfRulerEl.appendChild(lbl);
+        }
+
+        const diamond = document.createElement('div');
+        diamond.className = 'kf-diamond' + (idx === selectedKfIdx ? ' active' : '');
+        diamond.style.left = `${pct}%`;
+        diamond.dataset.kf = String(idx);
+        diamond.title = `${it.kf.name || 'Key ' + (idx + 1)} @ ${it.arrival.toFixed(2)}s`;
+        kfRulerEl.appendChild(diamond);
+
+        const nameTag = document.createElement('div');
+        nameTag.className = 'kf-name-tag';
+        nameTag.style.left = `${pct}%`;
+        nameTag.textContent = it.kf.name || `K${idx + 1}`;
+        kfRulerEl.appendChild(nameTag);
+      });
+    }
+
+    function restitchActiveClip({ preservePose = false } = {}) {
+      if (!editMode || !animJson || !modelRoot || !mixer) return;
+      const def = getClipDef();
+      if (!def) return;
+      const singleDoc = {
+        version: animJson.version || 1,
+        fps: animJson.fps || 30,
+        clips: { [activeClipName]: def },
+      };
+      const [newClip] = compileClipsFromJson(singleDoc, boneMap);
+      compiledClipMap.set(activeClipName, newClip);
+
+      const wasTime = activeAction ? activeAction.time : 0;
+      if (activeAction) {
+        activeAction.stop();
+        mixer.uncacheClip(activeClip);
+      }
+      activeClip = newClip;
+      activeAction = mixer.clipAction(activeClip);
+      activeAction.loop = def.loop ? THREE.LoopRepeat : THREE.LoopOnce;
+      activeAction.clampWhenFinished = !def.loop;
+      activeAction.play();
+      activeAction.time = Math.min(wasTime, activeClip.duration);
+      if (!preservePose) {
+        mixer.update(0);
+      }
+      updateTimelineUI();
+      renderTimelineTrack();
+
+      // Update dropdown label with new duration
+      for (const sel of [clipSelect, dockClipSelect]) {
+        const opt = [...sel.options].find((o) => o.value === activeClipName);
+        if (opt) opt.textContent = `${activeClipName} (${activeClip.duration.toFixed(2)}s)`;
+      }
+    }
+
+    function selectKeyframe(idx) {
+      const def = getClipDef();
+      if (!def || !def.keyframes.length) return;
+      selectedKfIdx = Math.max(0, Math.min(def.keyframes.length - 1, idx));
+      setPlaying(false);
+      const { items, total } = computeKeyframeTimes(def);
+      const arrival = items[selectedKfIdx].arrival;
+      if (activeAction && activeClip) {
+        activeAction.paused = false;
+        activeAction.time = arrival;
+        mixer.update(0);
+      }
+      if (restCache) {
+        applyPoseToSkeleton(items[selectedKfIdx].kf.pose, boneMap, restCache);
+      }
+      const norm = arrival / total;
+      scrubberEl.value = String(norm);
+      playheadNeedleEl.style.left = `${(norm * 100).toFixed(3)}%`;
+      const curF = Math.round(arrival * FPS);
+      const totF = Math.round(total * FPS);
+      const txt = `${arrival.toFixed(2)}s / ${total.toFixed(2)}s (frame ${curF} / ${totF})`;
+      timeReadoutEl.textContent = txt;
+      dockTimeReadoutEl.textContent = txt;
+
+      renderTimelineTrack();
+      syncKeyframeInspector();
+      updateGizmoVisibility();
+    }
+
+    function selectClipByName(name) {
+      activeClipName = name;
+      clipSelect.value = name;
+      dockClipSelect.value = name;
+      if (editMode && compiledClipMap.has(name)) {
+        const def = getClipDef();
+        if (activeAction) activeAction.stop();
+        activeClip = compiledClipMap.get(name);
+        activeAction = mixer.clipAction(activeClip);
+        activeAction.loop = def?.loop ? THREE.LoopRepeat : THREE.LoopOnce;
+        activeAction.clampWhenFinished = !def?.loop;
+        activeAction.play();
+        activeAction.time = 0;
+        mixer.update(0);
+        selectedKfIdx = 0;
+        renderTimelineTrack();
+        syncKeyframeInspector();
+        updateTimelineUI();
+        updateGizmoVisibility();
+      } else {
+        const clip = glbClips.find((c) => c.name === name) || glbClips[0];
+        if (!clip) return;
+        if (activeAction) activeAction.stop();
+        activeClip = clip;
+        activeAction = mixer.clipAction(activeClip);
+        activeAction.play();
+        activeAction.time = 0;
+        mixer.update(0);
+        updateTimelineUI();
+      }
+    }
+
+    function applyEditModeUI(enabled) {
+      editMode = enabled && !!animJson;
+      toggleModeBtn.textContent = editMode ? 'Edit Keyframes' : 'View GLB';
+      toggleModeBtn.classList.toggle('gold', editMode);
+      toggleModeBtn.classList.toggle('primary', !editMode);
+      inspectorEl.classList.toggle('open', editMode);
+      timelineDockEl.classList.toggle('open', editMode);
+      document.getElementById('hud').classList.toggle('compact-bar', editMode);
+      document.querySelectorAll('.edit-only').forEach((el) => el.classList.toggle('hidden', !editMode));
+      document.getElementById('viewer-transport').classList.toggle('hidden', editMode);
+      document.getElementById('speed-buttons').classList.toggle('hidden', editMode);
+      document.getElementById('viewer-scrubber-row').classList.toggle('hidden', editMode);
+      document.getElementById('time-readout').classList.toggle('hidden', editMode);
+      resizeViewport();
+      if (activeClipName) selectClipByName(activeClipName);
+      updateGizmoVisibility();
+    }
+
+    toggleModeBtn.addEventListener('click', () => {
+      if (!animJson) {
+        setStatus('Pass ?anims=/path/to/file.anims.json in URL to enable Edit Mode.', true);
+        return;
+      }
+      applyEditModeUI(!editMode);
+    });
+
+    // Inspector & Gizmo Event Wiring
+    boneSelectEl.addEventListener('change', (e) => {
+      selectedBoneName = e.target.value;
+      syncBoneSlidersFromPose();
+      updateGizmoVisibility();
+    });
+
+    function commitBoneRotFromSliders(restitch) {
+      const kf = getActiveKeyframe();
+      if (!kf || !restCache) return;
+      setPlaying(false);
+      if (!kf.pose) kf.pose = { world: {}, local: {} };
+      const vec = [
+        Number(document.getElementById('rot-x-num').value) || 0,
+        Number(document.getElementById('rot-y-num').value) || 0,
+        Number(document.getElementById('rot-z-num').value) || 0,
+      ];
+      if (isFingerBone(selectedBoneName)) {
+        if (!kf.pose.local) kf.pose.local = {};
+        kf.pose.local[selectedBoneName] = vec;
+      } else {
+        if (!kf.pose.world) kf.pose.world = {};
+        kf.pose.world[selectedBoneName] = vec;
+      }
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      if (restitch) restitchActiveClip({ preservePose: true });
+    }
+
+    for (const axis of ['x', 'y', 'z']) {
+      const r = document.getElementById(`rot-${axis}`);
+      const n = document.getElementById(`rot-${axis}-num`);
+      r.addEventListener('input', () => {
+        n.value = r.value;
+        commitBoneRotFromSliders(false);
+      });
+      r.addEventListener('change', () => commitBoneRotFromSliders(true));
+      n.addEventListener('change', () => {
+        r.value = n.value;
+        commitBoneRotFromSliders(true);
+      });
+    }
+
+    function commitHipsOffsetFromSliders(restitch) {
+      const kf = getActiveKeyframe();
+      if (!kf || !restCache) return;
+      setPlaying(false);
+      if (!kf.pose) kf.pose = {};
+      kf.pose.hipsPos = [
+        Number(document.getElementById('hip-x-num').value) || 0,
+        Number(document.getElementById('hip-y-num').value) || 0,
+        Number(document.getElementById('hip-z-num').value) || 0,
+      ];
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      if (restitch) restitchActiveClip({ preservePose: true });
+    }
+
+    for (const axis of ['x', 'y', 'z']) {
+      const r = document.getElementById(`hip-${axis}`);
+      const n = document.getElementById(`hip-${axis}-num`);
+      r.addEventListener('input', () => {
+        n.value = r.value;
+        commitHipsOffsetFromSliders(false);
+      });
+      r.addEventListener('change', () => commitHipsOffsetFromSliders(true));
+      n.addEventListener('change', () => {
+        r.value = n.value;
+        commitHipsOffsetFromSliders(true);
+      });
+    }
+
+    document.getElementById('btn-reset-bone').addEventListener('click', () => {
+      const kf = getActiveKeyframe();
+      if (!kf || !kf.pose || !restCache) return;
+      if (isFingerBone(selectedBoneName)) delete kf.pose.local?.[selectedBoneName];
+      else delete kf.pose.world?.[selectedBoneName];
+      if (selectedBoneName === 'Hips') delete kf.pose.hipsPos;
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      syncBoneSlidersFromPose();
+      restitchActiveClip({ preservePose: true });
+    });
+
+    // TransformControls live drag -> pose JSON
+    transformControls.addEventListener('objectChange', () => {
+      if (!editMode || !isDraggingGizmo || !restCache) return;
+      const kf = getActiveKeyframe();
+      const bone = boneMap.get(selectedBoneName);
+      if (!kf || !bone) return;
+      setPlaying(false);
+      const isFinger = isFingerBone(selectedBoneName);
+      const degs = readBonePoseDelta(selectedBoneName, bone, restCache, isFinger);
+      if (!kf.pose) kf.pose = { world: {}, local: {} };
+      if (isFinger) {
+        if (!kf.pose.local) kf.pose.local = {};
+        kf.pose.local[selectedBoneName] = degs;
+      } else {
+        if (!kf.pose.world) kf.pose.world = {};
+        kf.pose.world[selectedBoneName] = degs;
+      }
+      syncBoneSlidersFromPose();
+    });
+
+    transformControls.addEventListener('mouseUp', () => {
+      if (editMode) restitchActiveClip({ preservePose: true });
+    });
+
+    // Hand Presets & Per-Finger Curl Fine Tune
+    for (const side of ['L', 'R']) {
+      document.getElementById(`hand-preset-${side}`).addEventListener('change', (e) => {
+        const kf = getActiveKeyframe();
+        if (!kf || !restCache) return;
+        const preset = e.target.value;
+        setPlaying(false);
+        if (!kf.pose) kf.pose = { world: {}, local: {} };
+        if (!kf.pose.hands) kf.pose.hands = {};
+        if (!kf.pose.local) kf.pose.local = {};
+        if (preset) {
+          kf.pose.hands[side] = preset;
+          const hp = handPose(side, preset).local;
+          for (const k of Object.keys(hp)) delete kf.pose.local[k];
+        } else {
+          delete kf.pose.hands[side];
+        }
+        applyPoseToSkeleton(kf.pose, boneMap, restCache);
+        syncBoneSlidersFromPose();
+        restitchActiveClip({ preservePose: true });
+      });
+    }
+
+    document.getElementById('finger-side-L').addEventListener('click', () => {
+      fingerSide = 'L';
+      document.getElementById('finger-side-L').classList.add('active');
+      document.getElementById('finger-side-R').classList.remove('active');
+      syncBoneSlidersFromPose();
+    });
+    document.getElementById('finger-side-R').addEventListener('click', () => {
+      fingerSide = 'R';
+      document.getElementById('finger-side-R').classList.add('active');
+      document.getElementById('finger-side-L').classList.remove('active');
+      syncBoneSlidersFromPose();
+    });
+
+    function commitFingerCurl(fname, deg, restitch) {
+      const kf = getActiveKeyframe();
+      if (!kf || !restCache) return;
+      setPlaying(false);
+      const s = fingerSide === 'L' ? 'l' : 'r';
+      if (!kf.pose) kf.pose = { world: {}, local: {} };
+      if (!kf.pose.local) kf.pose.local = {};
+      if (fname === 'thumb') {
+        const sign = fingerSide === 'L' ? 1 : -1;
+        kf.pose.local[`thumb_01_${s}`] = [deg, 0, -sign * 20];
+        kf.pose.local[`thumb_02_${s}`] = [Math.round(deg * 1.25), 0, 0];
+        kf.pose.local[`thumb_03_${s}`] = [Math.round(deg * 0.75), 0, 0];
+      } else {
+        kf.pose.local[`${fname}_01_${s}`] = [deg, 0, 0];
+        kf.pose.local[`${fname}_02_${s}`] = [Math.round(deg * 1.15), 0, 0];
+        kf.pose.local[`${fname}_03_${s}`] = [Math.round(deg * 0.85), 0, 0];
+      }
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      if (restitch) restitchActiveClip({ preservePose: true });
+    }
+
+    for (const fname of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
+      const r = document.querySelector(`input[data-finger="${fname}"]`);
+      const n = document.querySelector(`input[data-finger-num="${fname}"]`);
+      r.addEventListener('input', () => {
+        n.value = r.value;
+        commitFingerCurl(fname, Number(r.value), false);
+      });
+      r.addEventListener('change', () => commitFingerCurl(fname, Number(r.value), true));
+      n.addEventListener('change', () => {
+        r.value = n.value;
+        commitFingerCurl(fname, Number(n.value), true);
+      });
+    }
+
+    // Pose Utilities
+    document.getElementById('btn-mirror-pose').addEventListener('click', () => {
+      const kf = getActiveKeyframe();
+      if (!kf || !restCache) return;
+      setPlaying(false);
+      const oldHands = kf.pose?.hands ? { ...kf.pose.hands } : {};
+      const mirrored = mirrorPose(kf.pose || {});
+      if (oldHands.L || oldHands.R) {
+        mirrored.hands = {};
+        if (oldHands.R) mirrored.hands.L = oldHands.R;
+        if (oldHands.L) mirrored.hands.R = oldHands.L;
+      }
+      kf.pose = mirrored;
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      syncBoneSlidersFromPose();
+      restitchActiveClip({ preservePose: true });
+    });
+
+    document.getElementById('btn-copy-pose').addEventListener('click', () => {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      copiedPose = JSON.parse(JSON.stringify(kf.pose || {}));
+      setStatus(`Copied pose "${kf.name || selectedKfIdx + 1}"`);
+    });
+
+    document.getElementById('btn-paste-pose').addEventListener('click', () => {
+      const kf = getActiveKeyframe();
+      if (!kf || !copiedPose || !restCache) return;
+      setPlaying(false);
+      kf.pose = JSON.parse(JSON.stringify(copiedPose));
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      syncBoneSlidersFromPose();
+      restitchActiveClip({ preservePose: true });
+    });
+
+    document.getElementById('btn-reset-pose').addEventListener('click', () => {
+      const kf = getActiveKeyframe();
+      if (!kf || !restCache) return;
+      setPlaying(false);
+      kf.pose = { world: {}, local: {}, hands: { L: 'relaxed', R: 'relaxed' } };
+      applyPoseToSkeleton(kf.pose, boneMap, restCache);
+      syncBoneSlidersFromPose();
+      restitchActiveClip({ preservePose: true });
+    });
+
+    // Keyframe Spline & Timing Controls
+    document.getElementById('kf-name').addEventListener('change', (e) => {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      kf.name = e.target.value;
+      renderTimelineTrack();
+    });
+
+    document.getElementById('kf-dur').addEventListener('change', (e) => {
+      const kf = getActiveKeyframe();
+      if (!kf || selectedKfIdx === 0) return;
+      kf.duration = Math.max(0.01, Number(e.target.value) || 0.15);
+      restitchActiveClip({ preservePose: true });
+    });
+
+    document.getElementById('kf-hold').addEventListener('change', (e) => {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      kf.hold = Math.max(0, Number(e.target.value) || 0);
+      restitchActiveClip({ preservePose: true });
+    });
+
+    function commitEaseCurve() {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      const val = document.getElementById('kf-ease').value;
+      if (val === 'customForce') {
+        document.getElementById('custom-force-group').classList.remove('hidden');
+        kf.ease = {
+          type: 'force',
+          accel: Number(document.getElementById('fc-accel-num').value) || 3,
+          overshoot: Number(document.getElementById('fc-over-num').value) || 0,
+          anticipate: Number(document.getElementById('fc-ant-num').value) || 0,
+        };
+      } else {
+        document.getElementById('custom-force-group').classList.add('hidden');
+        kf.ease = val;
+      }
+      drawCurveCanvas(kf.ease);
+      restitchActiveClip({ preservePose: true });
+    }
+
+    document.getElementById('kf-ease').addEventListener('change', commitEaseCurve);
+    for (const [rId, nId] of [['fc-accel', 'fc-accel-num'], ['fc-over', 'fc-over-num'], ['fc-ant', 'fc-ant-num']]) {
+      const r = document.getElementById(rId);
+      const n = document.getElementById(nId);
+      r.addEventListener('input', () => {
+        n.value = r.value;
+        commitEaseCurve();
+      });
+      n.addEventListener('change', () => {
+        r.value = n.value;
+        commitEaseCurve();
+      });
+    }
+
+    function commitShake() {
+      const kf = getActiveKeyframe();
+      if (!kf) return;
+      if (document.getElementById('kf-shake').checked) {
+        kf.shake = {
+          ampDeg: Number(document.getElementById('kf-shake-amp').value) || 2.2,
+          freq: Number(document.getElementById('kf-shake-freq').value) || 55,
+          bones: ['Hand.R', 'LowerArm.R', 'Chest', 'Head'],
+        };
+      } else {
+        delete kf.shake;
+      }
+      restitchActiveClip({ preservePose: true });
+    }
+    document.getElementById('kf-shake').addEventListener('change', commitShake);
+    document.getElementById('kf-shake-amp').addEventListener('change', commitShake);
+    document.getElementById('kf-shake-freq').addEventListener('change', commitShake);
+
+    // Timeline Dock Actions
+    document.getElementById('dock-loop').addEventListener('change', (e) => {
+      const def = getClipDef();
+      if (!def) return;
+      def.loop = e.target.checked;
+      restitchActiveClip();
+    });
+
+    document.getElementById('btn-prev-kf').addEventListener('click', () => selectKeyframe(selectedKfIdx - 1));
+    document.getElementById('btn-next-kf').addEventListener('click', () => selectKeyframe(selectedKfIdx + 1));
+
+    document.getElementById('btn-add-kf').addEventListener('click', () => {
+      const def = getClipDef();
+      if (!def) return;
+      const cur = getActiveKeyframe();
+      const clonePose = JSON.parse(JSON.stringify(cur?.pose || { world: {}, local: {} }));
+      const newKf = {
+        name: `Key ${def.keyframes.length + 1}`,
+        duration: 0.15,
+        hold: 0,
+        ease: 'easeInOutCubic',
+        pose: clonePose,
+      };
+      def.keyframes.splice(selectedKfIdx + 1, 0, newKf);
+      selectedKfIdx++;
+      restitchActiveClip({ preservePose: true });
+      selectKeyframe(selectedKfIdx);
+    });
+
+    document.getElementById('btn-dup-kf').addEventListener('click', () => {
+      const def = getClipDef();
+      const cur = getActiveKeyframe();
+      if (!def || !cur) return;
+      const dup = JSON.parse(JSON.stringify(cur));
+      dup.name = `${cur.name || 'Key'} copy`;
+      if (selectedKfIdx === 0) dup.duration = 0.15;
+      def.keyframes.splice(selectedKfIdx + 1, 0, dup);
+      selectedKfIdx++;
+      restitchActiveClip({ preservePose: true });
+      selectKeyframe(selectedKfIdx);
+    });
+
+    document.getElementById('btn-del-kf').addEventListener('click', () => {
+      const def = getClipDef();
+      if (!def || def.keyframes.length <= 1) return;
+      def.keyframes.splice(selectedKfIdx, 1);
+      if (def.keyframes.length > 0) def.keyframes[0].duration = 0;
+      selectedKfIdx = Math.max(0, selectedKfIdx - 1);
+      restitchActiveClip({ preservePose: true });
+      selectKeyframe(selectedKfIdx);
+    });
+
+    document.getElementById('btn-add-clip').addEventListener('click', () => {
+      if (!animJson) return;
+      let idx = Object.keys(animJson.clips).length + 1;
+      let name = `clip_${idx}`;
+      while (animJson.clips[name]) name = `clip_${++idx}`;
+      const cur = getActiveKeyframe();
+      const basePose = JSON.parse(JSON.stringify(cur?.pose || { world: {}, local: {} }));
+      animJson.clips[name] = {
+        loop: false,
+        chainLag: {},
+        keyframes: [
+          { name: 'Start', duration: 0, hold: 0, ease: 'linear', pose: basePose },
+          { name: 'End', duration: 0.25, hold: 0, ease: 'easeInOutCubic', pose: JSON.parse(JSON.stringify(basePose)) },
+        ],
+      };
+      for (const sel of [clipSelect, dockClipSelect]) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `${name} (0.25s)`;
+        sel.appendChild(opt);
+      }
+      selectClipByName(name);
+      restitchActiveClip();
+      selectKeyframe(0);
+    });
+
+    // Interactive Click/Scrub on Keyframe Track
+    let isScrubbingTrack = false;
+    function scrubTrackAtClientX(clientX) {
+      const rect = kfTrackWrap.getBoundingClientRect();
+      const norm = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      setPlaying(false);
+      seekNorm(norm);
+    }
+
+    kfTrackWrap.addEventListener('pointerdown', (e) => {
+      if (e.target.classList.contains('kf-diamond')) {
+        selectKeyframe(Number(e.target.dataset.kf));
+        return;
+      }
+      isScrubbingTrack = true;
+      kfTrackWrap.setPointerCapture(e.pointerId);
+      scrubTrackAtClientX(e.clientX);
+    });
+    kfTrackWrap.addEventListener('pointermove', (e) => {
+      if (isScrubbingTrack) scrubTrackAtClientX(e.clientX);
+    });
+    kfTrackWrap.addEventListener('pointerup', () => {
+      isScrubbingTrack = false;
+    });
+
+    clipSelect.addEventListener('change', (e) => selectClipByName(e.target.value));
+    dockClipSelect.addEventListener('change', (e) => selectClipByName(e.target.value));
+
+    toggleDotsEl.addEventListener('change', updateGizmoVisibility);
+    toggleGizmoEl.addEventListener('change', updateGizmoVisibility);
+    document.getElementById('toggle-skeleton').addEventListener('change', (e) => {
+      if (skelHelper) skelHelper.visible = e.target.checked;
+    });
+
+    // Raycast 3D Joint Dots on Viewport Click
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!editMode || isDraggingGizmo || !jointGroup.visible) return;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(jointDotList.map((d) => d.mesh), false);
+      if (hits.length > 0) {
+        const hitBone = hits[0].object.userData.boneName;
+        if (hitBone && boneMap.has(hitBone)) {
+          selectedBoneName = hitBone;
+          boneSelectEl.value = hitBone;
+          syncBoneSlidersFromPose();
+          updateGizmoVisibility();
+        }
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // Save JSON & Save + Rebuild GLB Actions
+    // -----------------------------------------------------------------------
+    async function saveAnimsJson() {
+      if (!animsUrl || !animJson) throw new Error('No ?anims= path configured.');
+      const res = await fetch('/api/save-anims', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ animsPath: animsUrl, data: animJson }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      return json;
+    }
+
+    document.getElementById('btn-save-json').addEventListener('click', async () => {
+      try {
+        setStatus('Saving JSON...');
+        const res = await saveAnimsJson();
+        setStatus(`Saved ${res.path} (${(res.bytes / 1024).toFixed(1)} KB)`);
+      } catch (err) {
+        setStatus(`Save error: ${err.message}`, true);
+      }
+    });
+
+    document.getElementById('btn-save-glb').addEventListener('click', async () => {
+      try {
+        setStatus('Saving JSON & exporting GLB...');
+        const saved = await saveAnimsJson();
+        if (!builderUrl || !modelUrl) {
+          throw new Error('Pass ?builder=/path/to/builder.mjs&model=/path/to/out.glb to rebuild GLB.');
+        }
+        const res = await fetch('/api/rebuild-glb', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ builderPath: builderUrl, outPath: modelUrl }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || json.stderr || `HTTP ${res.status}`);
+        setStatus(`Saved ${saved.path} & rebuilt ${modelUrl}`);
+      } catch (err) {
+        setStatus(`Rebuild error: ${err.message}`, true);
+      }
+    });
+
+    document.getElementById('btn-dl-json').addEventListener('click', () => {
+      if (!animJson) return;
+      const blob = new Blob([JSON.stringify(animJson, null, 2) + '\n'], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = animsUrl ? animsUrl.split('/').pop() : 'character.anims.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // -----------------------------------------------------------------------
+    // Bootstrap Model & Optional .anims.json
+    // -----------------------------------------------------------------------
+    populateEaseAndHandSelects();
+    setCameraPreset('gameplay');
+    resizeViewport();
+
+    if (!modelUrl) {
+      statsEl.textContent = 'Pass ?model=/path/to/character.glb in URL.';
+    } else {
+      const loader = new GLTFLoader();
+      Promise.all([
+        loader.loadAsync(modelUrl),
+        animsUrl ? fetch(animsUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
+      ])
+        .then(([gltf, loadedAnims]) => {
+          modelRoot = gltf.scene;
+          scene.add(modelRoot);
+
+          let tris = 0;
+          let meshes = 0;
+          const mats = new Set();
+          let bonesCount = 0;
+          modelRoot.traverse((o) => {
+            if (!o.isMesh) return;
+            meshes++;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            const g = o.geometry;
+            tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+            const mList = Array.isArray(o.material) ? o.material : [o.material];
+            mList.forEach((m) => m && mats.add(m));
+            if (o.isSkinnedMesh && o.skeleton) {
+              bonesCount = Math.max(bonesCount, o.skeleton.bones.length);
+            }
+          });
+          boneMap = buildAliasBoneMap(modelRoot);
+
+          // Cache clean rest pose BEFORE animation mixer mutates bones
+          restCache = buildRestCache(boneMap);
+
+          // Build Joint Dots
+          for (const [bName, bone] of boneMap.entries()) {
+            if (bName === 'Root') continue;
+            const isF = isFingerBone(bName);
+            const dot = new THREE.Mesh(
+              isF ? dotGeoFinger : dotGeoBody,
+              new THREE.MeshBasicMaterial({
+                color: isF ? 0x86efac : 0x38d9ff,
+                depthTest: false,
+                transparent: true,
+                opacity: isF ? 0.65 : 0.9,
+              })
+            );
+            dot.renderOrder = 999;
+            dot.userData.boneName = bName;
+            jointGroup.add(dot);
+            jointDotList.push({ boneName: bName, bone, mesh: dot });
+          }
+
+          skelHelper = new THREE.SkeletonHelper(modelRoot);
+          skelHelper.visible = document.getElementById('toggle-skeleton').checked;
+          scene.add(skelHelper);
+
+          const box = new THREE.Box3().setFromObject(modelRoot);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+
+          mixer = new THREE.AnimationMixer(modelRoot);
+          mixer.timeScale = timeScale;
+          glbClips = gltf.animations || [];
+
+          if (loadedAnims && loadedAnims.clips) {
+            animJson = loadedAnims;
+            const compiled = compileClipsFromJson(animJson, boneMap);
+            compiled.forEach((c) => compiledClipMap.set(c.name, c));
+          }
+
+          const clipNames = animJson ? Object.keys(animJson.clips) : glbClips.map((c) => c.name);
+          clipSelect.innerHTML = '';
+          dockClipSelect.innerHTML = '';
+          clipNames.forEach((cName) => {
+            const cObj = compiledClipMap.get(cName) || glbClips.find((c) => c.name === cName);
+            const durTxt = cObj ? ` (${cObj.duration.toFixed(2)}s)` : '';
+            for (const sel of [clipSelect, dockClipSelect]) {
+              const opt = document.createElement('option');
+              opt.value = cName;
+              opt.textContent = `${cName}${durTxt}`;
+              sel.appendChild(opt);
+            }
+          });
+
+          populateBoneSelect();
+
+          if (clipNames.length > 0) {
+            activeClipName = clipNames[0];
+          }
+
+          statsEl.textContent =
+            `Model: ${modelUrl}\n` +
+            `Height: ${size.y.toFixed(3)}m (minY ${box.min.y.toFixed(3)}m)\n` +
+            `Tris: ${Math.round(tris)} | Meshes: ${meshes} | Mats: ${mats.size}\n` +
+            `Bones: ${bonesCount} | Clips: ${clipNames.length}`;
+
+          // Auto-enter Edit Keyframes mode if ?anims=... was loaded
+          applyEditModeUI(!!animJson);
+        })
+        .catch((err) => {
+          statsEl.textContent = `Load error: ${err.message || err}`;
+        });
+    }
+
+    const clock = new THREE.Clock();
+    const _vDot = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (mixer && playing) {
+        mixer.update(dt);
+        updateTimelineUI();
+      }
+      if (editMode && jointGroup.visible) {
+        for (const item of jointDotList) {
+          item.bone.getWorldPosition(_vDot);
+          item.mesh.position.copy(_vDot);
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', resizeViewport);
+  </script>
+</body>
+</html>

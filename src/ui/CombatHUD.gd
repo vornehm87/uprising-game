@@ -5,10 +5,13 @@ extends CanvasLayer
 @onready var health_bar: ProgressBar = $MarginContainer/VBoxContainer/HeaderHBox/TopBar/HealthBar
 @onready var health_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/TopBar/HealthLabel
 @onready var dash_bar: ProgressBar = $MarginContainer/VBoxContainer/HeaderHBox/TopBar/DashBar
+@onready var stim_bar: ProgressBar = $MarginContainer/VBoxContainer/HeaderHBox/TopBar/StimBar
+@onready var stim_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/TopBar/StimLabel
 @onready var announcement_label: Label = $AnnouncementLabel
 @onready var combo_label: Label = $MarginContainer/VBoxContainer/BottomBar/WeaponInfo/ComboLabel
 
 # Objectives Tracker
+@onready var stage_title_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/ObjectivesPanel/Margin/VBox/StageTitle
 @onready var enemy_count_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/ObjectivesPanel/Margin/VBox/EnemyCountLabel
 @onready var lives_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/ObjectivesPanel/Margin/VBox/LivesLabel
 @onready var crit1_label: Label = $MarginContainer/VBoxContainer/HeaderHBox/ObjectivesPanel/Margin/VBox/Crit1Label
@@ -17,6 +20,8 @@ extends CanvasLayer
 
 # Intro Banner
 @onready var intro_banner: VBoxContainer = $IntroBanner
+@onready var intro_title_label: Label = $IntroBanner/IntroTitle
+@onready var intro_subtitle_label: Label = $IntroBanner/IntroSubtitle
 
 # Defeated Screen
 @onready var defeated_screen: Control = $DefeatedScreen
@@ -33,10 +38,21 @@ extends CanvasLayer
 @onready var vic_crit1_label: Label = $VictoryScreen/VictoryCenterBox/CriteriaPanel/Margin/CriteriaVBox/VicCrit1Label
 @onready var vic_crit2_label: Label = $VictoryScreen/VictoryCenterBox/CriteriaPanel/Margin/CriteriaVBox/VicCrit2Label
 @onready var vic_crit3_label: Label = $VictoryScreen/VictoryCenterBox/CriteriaPanel/Margin/CriteriaVBox/VicCrit3Label
+@onready var vic_next_stage_button: Button = $VictoryScreen/VictoryCenterBox/VicButtonsHBox/VicNextStageButton
 @onready var vic_try_again_button: Button = $VictoryScreen/VictoryCenterBox/VicButtonsHBox/VicTryAgainButton
 @onready var vic_main_menu_button: Button = $VictoryScreen/VictoryCenterBox/VicButtonsHBox/VicMainMenuButton
 
+# Pause Menu
+@onready var pause_menu: Control = $PauseMenu
+@onready var master_volume_slider: HSlider = $PauseMenu/PauseCenter/PausePanel/Margin/VBox/MasterVolRow/MasterVolumeSlider
+@onready var sfx_volume_slider: HSlider = $PauseMenu/PauseCenter/PausePanel/Margin/VBox/SfxVolRow/SfxVolumeSlider
+@onready var resume_button: Button = $PauseMenu/PauseCenter/PausePanel/Margin/VBox/ResumeButton
+@onready var pause_restart_button: Button = $PauseMenu/PauseCenter/PausePanel/Margin/VBox/PauseRestartButton
+@onready var pause_main_menu_button: Button = $PauseMenu/PauseCenter/PausePanel/Margin/VBox/PauseMainMenuButton
+
 var announcement_tween: Tween
+var current_stage_num: int = 1
+var current_total_waves: int = 3
 var current_killed: int = 0
 var max_enemies: int = 12
 var current_deaths: int = 0
@@ -45,27 +61,57 @@ var max_deaths: int = 3
 func _ready() -> void:
 	GlobalEvents.player_health_changed.connect(_on_health_changed)
 	GlobalEvents.player_dash_cooldown_updated.connect(_on_dash_cooldown)
+	GlobalEvents.player_stim_changed.connect(_on_stim_changed)
+	GlobalEvents.overclock_activated.connect(_on_overclock_activated)
 	GlobalEvents.perfect_dodge_triggered.connect(_on_perfect_dodge)
 	GlobalEvents.parry_successful.connect(_on_parry)
 	GlobalEvents.damage_number_requested.connect(_on_damage_number)
 	
 	GlobalEvents.stage_intro_started.connect(_on_stage_intro_started)
 	GlobalEvents.stage_intro_completed.connect(_on_stage_intro_completed)
+	GlobalEvents.stage_info_updated.connect(_on_stage_info_updated)
 	GlobalEvents.enemy_count_updated.connect(_on_enemy_count_updated)
 	GlobalEvents.player_death_occurred.connect(_on_player_death_occurred)
+	GlobalEvents.stage_victory_cutscene_started.connect(_on_victory_cutscene_started)
+	GlobalEvents.stage_defeat_cutscene_started.connect(_on_defeat_cutscene_started)
 	GlobalEvents.stage_completed.connect(_on_stage_completed)
 	GlobalEvents.stage_failed.connect(_on_stage_failed)
 	
 	try_again_button.pressed.connect(_on_try_again_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
+	vic_next_stage_button.pressed.connect(_on_next_stage_pressed)
 	vic_try_again_button.pressed.connect(_on_try_again_pressed)
 	vic_main_menu_button.pressed.connect(_on_main_menu_pressed)
+	
+	resume_button.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		_set_paused(false)
+	)
+	pause_restart_button.pressed.connect(_on_try_again_pressed)
+	pause_main_menu_button.pressed.connect(_on_main_menu_pressed)
+	master_volume_slider.value = AudioManager.master_volume
+	sfx_volume_slider.value = AudioManager.sfx_volume
+	master_volume_slider.value_changed.connect(func(v: float): AudioManager.set_master_volume(v))
+	sfx_volume_slider.value_changed.connect(func(v: float): AudioManager.set_sfx_volume(v))
 	
 	announcement_label.modulate.a = 0.0
 	defeated_screen.visible = false
 	victory_screen.visible = false
+	pause_menu.visible = false
 	
 	_update_objectives_display()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.is_echo() and event.keycode == KEY_ESCAPE:
+		if defeated_screen.visible or victory_screen.visible:
+			return
+		_set_paused(not get_tree().paused)
+		get_viewport().set_input_as_handled()
+
+func _set_paused(paused: bool) -> void:
+	get_tree().paused = paused
+	pause_menu.visible = paused
+	AudioManager.play_sfx("ui_click")
 
 func _on_stage_intro_started() -> void:
 	defeated_screen.visible = false
@@ -85,6 +131,18 @@ func _on_stage_intro_completed() -> void:
 		tw.tween_property(intro_banner, "modulate:a", 0.0, 0.3)
 		await tw.finished
 		intro_banner.visible = false
+
+func _on_stage_info_updated(stage_num: int, total_waves: int, total_enemies: int) -> void:
+	current_stage_num = stage_num
+	current_total_waves = total_waves
+	max_enemies = total_enemies
+	if stage_title_label:
+		stage_title_label.text = "STAGE %02d // BLOOD SACRAMENT (%d WAVES)" % [stage_num, total_waves]
+	if intro_title_label:
+		intro_title_label.text = "STAGE %02d // CHAMBER %02d" % [stage_num, stage_num]
+	if intro_subtitle_label:
+		intro_subtitle_label.text = "PURGE %d HOSTILES ACROSS %d WAVES // DIE NO MORE THAN 2 TIMES" % [total_enemies, total_waves]
+	_update_objectives_display()
 
 func _on_enemy_count_updated(killed: int, total: int) -> void:
 	current_killed = killed
@@ -130,6 +188,9 @@ func _update_objectives_display() -> void:
 		else:
 			crit3_label.add_theme_color_override("font_color", Color(0.9, 0.3, 0.35))
 
+func _on_defeat_cutscene_started(_knock_dir: Vector3) -> void:
+	_show_announcement("✦ FLESH SHATTERED ✦", Color(0.95, 0.15, 0.2))
+
 func _on_stage_failed(total_deaths: int) -> void:
 	defeated_screen.visible = true
 	defeat_enemies_label.text = "HOSTILES PURGED: %d / %d" % [current_killed, max_enemies]
@@ -138,6 +199,9 @@ func _on_stage_failed(total_deaths: int) -> void:
 	dim_overlay.modulate.a = 0.0
 	var tw = create_tween()
 	tw.tween_property(dim_overlay, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _on_victory_cutscene_started() -> void:
+	_show_announcement("✦ ALL WAVES CLEARED ✦", Color(1.0, 0.85, 0.25))
 
 func _on_stage_completed(crit1: bool, crit2: bool, crit3: bool, total_deaths: int) -> void:
 	victory_screen.visible = true
@@ -156,7 +220,8 @@ func _on_stage_completed(crit1: bool, crit2: bool, crit3: bool, total_deaths: in
 	rating_stars_label.text = stars_text.strip_edges()
 	
 	# Criteria lines
-	vic_crit1_label.text = "★ CRITERION 1: Clear all 12 enemies [%d/%d]  -  %s" % [
+	vic_crit1_label.text = "★ CRITERION 1: Clear all %d enemies [%d/%d]  -  %s" % [
+		max_enemies,
 		current_killed, max_enemies,
 		"ACHIEVED" if crit1 else "FAILED"
 	]
@@ -174,17 +239,30 @@ func _on_stage_completed(crit1: bool, crit2: bool, crit3: bool, total_deaths: in
 	]
 	vic_crit3_label.add_theme_color_override("font_color", Color(0.2, 0.95, 0.4) if crit3 else Color(0.9, 0.35, 0.4))
 	
+	if vic_next_stage_button:
+		vic_next_stage_button.text = "▶  STAGE %02d (%d WAVES)" % [current_stage_num + 1, current_total_waves + 1]
+	
 	victory_dim_overlay.modulate.a = 0.0
 	var tw = create_tween()
 	tw.tween_property(victory_dim_overlay, "modulate:a", 1.0, 0.5)
 
+func _on_next_stage_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	victory_screen.visible = false
+	GlobalEvents.next_stage_continue_requested.emit()
+
 func _on_try_again_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	get_tree().paused = false
 	# Hide overlays and reload scene to restart cleanly from step 1 (upper body zoom -> 3s zoom-out)
 	defeated_screen.visible = false
 	victory_screen.visible = false
+	pause_menu.visible = false
 	get_tree().reload_current_scene()
 
 func _on_main_menu_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	get_tree().paused = false
 	get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")
 
 func _on_health_changed(current: float, max_val: float) -> void:
@@ -198,6 +276,31 @@ func _on_dash_cooldown(current: float, max_cd: float) -> void:
 	if dash_bar:
 		dash_bar.max_value = max_cd
 		dash_bar.value = max_cd - current
+
+func _on_stim_changed(current: float, max_val: float, is_overclocked: bool) -> void:
+	if stim_bar:
+		stim_bar.max_value = max_val
+		stim_bar.value = current
+		if is_overclocked:
+			stim_bar.modulate = Color(1.2, 0.45, 0.35)
+		elif current >= max_val:
+			stim_bar.modulate = Color(1.25, 0.95, 0.35)
+		else:
+			stim_bar.modulate = Color.WHITE
+	if stim_label:
+		var pct := int(round((current / max(1.0, max_val)) * 100.0))
+		if is_overclocked:
+			stim_label.text = "⚡ OVERCLOCK ACTIVE: %d%% [HYPER-SPEED]" % pct
+			stim_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
+		elif current >= max_val:
+			stim_label.text = "HELION STIM: 100% [PRESS Q: OVERCLOCK]"
+			stim_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.25))
+		else:
+			stim_label.text = "HELION STIM: %d%% [STRIKE / PARRY TO CHARGE]" % pct
+			stim_label.add_theme_color_override("font_color", Color(0.95, 0.65, 0.25))
+
+func _on_overclock_activated(_duration: float) -> void:
+	_show_announcement("⚡ HELION OVERCLOCK ⚡\n[HYPER-SPEED & +50% STRIKE POWER]", Color(1.0, 0.35, 0.2))
 
 func _on_perfect_dodge() -> void:
 	_show_announcement("✦ PERFECT DODGE ✦\n[TIME DILATION ACTIVE]", Color(0.2, 0.9, 1.0))

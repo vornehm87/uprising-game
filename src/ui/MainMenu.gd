@@ -17,10 +17,13 @@ func _ready() -> void:
 		close_btn.pressed.connect(func(): controls_panel.visible = false)
 
 func _on_start_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	get_tree().change_scene_to_file("res://src/levels/test_arena/TestArena.tscn")
 
 func _on_controls_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	controls_panel.visible = not controls_panel.visible
 
 func _on_quit_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
 	get_tree().quit()

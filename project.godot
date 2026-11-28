@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Uprising: The Blood Sacrament"
-run/main_scene="res://src/levels/test_arena/TestArena.tscn"
+run/main_scene="res://src/ui/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 GlobalEvents="*res://src/core/GlobalEvents.gd"
 HitStopManager="*res://src/core/HitStopManager.gd"
 VFXManager="*res://src/combat/VFXManager.gd"
+AudioManager="*res://src/core/AudioManager.gd"
 
 [display]
 

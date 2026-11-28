@@ -16,12 +16,27 @@ extends CharacterBody3D
 @export var parry_duration: float = 0.25
 @export var parry_cooldown: float = 1.0
 
+@export_group("Adrenaline Stim & Overclock")
+@export var max_stim: float = 100.0
+@export var starting_stim: float = 40.0
+@export var stim_per_hit: float = 8.0
+@export var stim_per_kill: float = 25.0
+@export var stim_per_parry: float = 30.0
+@export var stim_per_perfect_dodge: float = 20.0
+@export var overclock_duration: float = 7.0
+@export var overclock_move_mult: float = 1.35
+@export var overclock_attack_speed_mult: float = 1.45
+@export var overclock_damage_mult: float = 1.5
+@export var overclock_dash_cd_mult: float = 0.45
+@export var overclock_heal_on_activate: float = 15.0
+
 # Stage & Lifecycle State
 var current_health: float = 100.0
 var death_count: int = 0
 var max_allowed_deaths: int = 3
 var is_dead: bool = false
 var is_defeated: bool = false
+var is_victory: bool = false
 var input_enabled: bool = false
 var spawn_position: Vector3 = Vector3.ZERO
 
@@ -47,6 +62,11 @@ var perfect_dodge_window_timer: float = 0.0
 var parry_timer: float = 0.0
 var parry_cooldown_timer: float = 0.0
 
+var current_stim: float = 0.0
+var is_overclocked: bool = false
+var overclock_timer: float = 0.0
+var overclock_light: OmniLight3D = null
+
 # Node References
 @onready var model_holder: Node3D = $ModelHolder
 @onready var melee_hitbox: Hitbox3D = $ModelHolder/MeleeHitbox3D
@@ -56,20 +76,30 @@ var parry_cooldown_timer: float = 0.0
 
 var anim_player: AnimationPlayer = null
 var current_anim_name: String = ""
+var _last_knock_dir: Vector3 = Vector3(0.0, 0.0, 1.0)
+var _ragdoll_sim: PhysicalBoneSimulator3D = null
 
 func _ready() -> void:
 	spawn_position = global_position
 	current_health = max_health
 	death_count = 0
+	current_stim = clamp(starting_stim, 0.0, max_stim)
 	GlobalEvents.player_health_changed.emit(current_health, max_health)
+	GlobalEvents.player_stim_changed.emit(current_stim, max_stim, is_overclocked)
 	
 	if melee_hitbox:
 		melee_hitbox.attacker = self
 		melee_hitbox.deactivate()
 	
 	GlobalEvents.stage_intro_started.connect(func(): input_enabled = false)
-	GlobalEvents.stage_intro_completed.connect(func(): if not is_defeated: input_enabled = true)
+	GlobalEvents.stage_intro_completed.connect(func(): if not is_defeated and not is_victory: input_enabled = true)
+	GlobalEvents.stage_victory_cutscene_started.connect(play_victory_pose)
+	GlobalEvents.next_stage_gate_opened.connect(func(_next_stage: int, _next_waves: int): exit_victory_to_explore())
 	GlobalEvents.restart_stage_requested.connect(reset_player)
+	GlobalEvents.hit_registered.connect(_on_global_hit_registered)
+	GlobalEvents.enemy_killed.connect(_on_global_enemy_killed)
+	
+	_setup_overclock_light()
 	
 	# Find AnimationPlayer inside Belle 3D model instance
 	anim_player = _find_animation_player(model_holder)
@@ -100,7 +130,7 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 func _process(delta: float) -> void:
-	if is_defeated or is_dead:
+	if is_defeated or is_dead or is_victory:
 		return
 	_update_timers(delta)
 	if input_enabled:
@@ -108,7 +138,7 @@ func _process(delta: float) -> void:
 	_update_locomotion_animation()
 
 func _physics_process(delta: float) -> void:
-	if is_defeated or is_dead:
+	if is_defeated or is_dead or is_victory:
 		velocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)
 		move_and_slide()
 		return
@@ -118,8 +148,9 @@ func _physics_process(delta: float) -> void:
 
 func _update_timers(delta: float) -> void:
 	if dash_cooldown_timer > 0.0:
+		var effective_dash_cd := dash_cooldown * (overclock_dash_cd_mult if is_overclocked else 1.0)
 		dash_cooldown_timer = max(0.0, dash_cooldown_timer - delta)
-		GlobalEvents.player_dash_cooldown_updated.emit(dash_cooldown_timer, dash_cooldown)
+		GlobalEvents.player_dash_cooldown_updated.emit(dash_cooldown_timer, effective_dash_cd)
 	
 	if perfect_dodge_window_timer > 0.0:
 		perfect_dodge_window_timer = max(0.0, perfect_dodge_window_timer - delta)
@@ -132,8 +163,15 @@ func _update_timers(delta: float) -> void:
 	if parry_cooldown_timer > 0.0:
 		parry_cooldown_timer = max(0.0, parry_cooldown_timer - delta)
 
+	if is_overclocked:
+		overclock_timer = max(0.0, overclock_timer - delta)
+		current_stim = (overclock_timer / overclock_duration) * max_stim
+		GlobalEvents.player_stim_changed.emit(current_stim, max_stim, true)
+		if overclock_timer <= 0.0:
+			_end_overclock()
+
 func _update_locomotion_animation() -> void:
-	if is_attacking or is_dashing or is_parrying or is_defeated or is_dead:
+	if is_attacking or is_dashing or is_parrying or is_defeated or is_dead or is_victory:
 		return
 	
 	var horizontal_speed = Vector2(velocity.x, velocity.z).length()
@@ -224,11 +262,16 @@ func _handle_movement(_delta: float) -> void:
 	elif is_parrying:
 		velocity = velocity.move_toward(Vector3.ZERO, 25.0 * _delta)
 	else:
-		velocity = velocity.move_toward(input_dir * move_speed, 45.0 * _delta)
+		var effective_speed := move_speed * (overclock_move_mult if is_overclocked else 1.0)
+		velocity = velocity.move_toward(input_dir * effective_speed, 45.0 * _delta)
 
 func _handle_combat_inputs() -> void:
 	if not input_enabled:
 		return
+		
+	# Adrenaline Stim Overclock Burst (Q)
+	if Input.is_action_just_pressed("burst") and not is_overclocked and current_stim >= max_stim:
+		_activate_overclock()
 		
 	# Dash has priority: instant dash-canceling out of attack or parry
 	if Input.is_action_just_pressed("dash") and dash_cooldown_timer <= 0.0 and not is_dashing:
@@ -251,7 +294,7 @@ func _execute_dash() -> void:
 	
 	is_dashing = true
 	is_invulnerable = true
-	dash_cooldown_timer = dash_cooldown
+	dash_cooldown_timer = dash_cooldown * (overclock_dash_cd_mult if is_overclocked else 1.0)
 	perfect_dodge_window_timer = 0.16
 	
 	if input_dir.length() > 0.05:
@@ -264,6 +307,7 @@ func _execute_dash() -> void:
 		dash_direction = -model_holder.global_transform.basis.z.normalized()
 	
 	_play_anim("dash", 0.06, 1.2)
+	AudioManager.play_sfx("dash", 0.08)
 	VFXManager.spawn_dash_burst(global_position, dash_direction)
 	
 	var tween = create_tween().set_parallel(true)
@@ -287,6 +331,7 @@ func _execute_parry() -> void:
 	parry_cooldown_timer = parry_cooldown
 	
 	_play_anim("parry_guard", 0.05, 1.0)
+	AudioManager.play_sfx("parry_guard", 0.05)
 	
 	await get_tree().create_timer(parry_duration).timeout
 	
@@ -340,6 +385,13 @@ func _execute_attack() -> void:
 		recover_time = 0.12
 		trail_pos = Vector3(0.0, 0.65, -0.95)
 	
+	if is_overclocked:
+		dmg *= overclock_damage_mult
+		stagger *= 1.35
+		windup_time /= overclock_attack_speed_mult
+		active_time /= overclock_attack_speed_mult
+		recover_time /= overclock_attack_speed_mult
+
 	if melee_hitbox:
 		melee_hitbox.damage = dmg
 		melee_hitbox.stagger_damage = stagger
@@ -354,7 +406,9 @@ func _execute_attack() -> void:
 	var facing = -model_holder.global_transform.basis.z.normalized()
 	velocity = facing * lunge_speed
 	
-	_play_anim(anim_name, 0.04, 1.0)
+	var anim_speed := overclock_attack_speed_mult if is_overclocked else 1.0
+	_play_anim(anim_name, 0.04, anim_speed)
+	AudioManager.play_sfx("swing", 0.1)
 	
 	await get_tree().create_timer(windup_time).timeout
 	if not is_attacking or is_defeated:
@@ -395,6 +449,7 @@ func is_parrying_state() -> bool:
 func check_perfect_dodge() -> void:
 	if perfect_dodge_window_timer > 0.0:
 		perfect_dodge_window_timer = 0.0
+		_add_stim(stim_per_perfect_dodge)
 		HitStopManager.trigger_perfect_dodge_slowdown()
 		GlobalEvents.perfect_dodge_triggered.emit()
 
@@ -403,6 +458,7 @@ func notify_dodge_evaded() -> void:
 
 func trigger_parry_success(hitbox: Hitbox3D) -> void:
 	is_parrying = false
+	_add_stim(stim_per_parry)
 	HitStopManager.trigger_parry_freeze()
 	VFXManager.spawn_shockwave(global_position, 4.2, Color(0.2, 0.8, 1.0))
 	
@@ -417,11 +473,17 @@ func take_damage(amount: float, _stagger: float, knockback: float, from_pos: Vec
 		return
 		
 	current_health = max(0.0, current_health - amount)
+	AudioManager.play_sfx("player_hurt", 0.08, -2.0)
 	GlobalEvents.player_health_changed.emit(current_health, max_health)
 	GlobalEvents.damage_number_requested.emit(global_position + Vector3(0, 1.8, 0), str(int(amount)), Color.RED)
 	
-	var knock_dir = (global_position - from_pos).normalized()
+	var knock_dir = (global_position - from_pos)
 	knock_dir.y = 0.0
+	if knock_dir.length() > 0.05:
+		knock_dir = knock_dir.normalized()
+	else:
+		knock_dir = model_holder.global_transform.basis.z.normalized()
+	_last_knock_dir = knock_dir
 	velocity += knock_dir * knockback
 	
 	var tween = create_tween()
@@ -480,6 +542,10 @@ func _trigger_defeat() -> void:
 	is_dead = true
 	input_enabled = false
 	is_invulnerable = true
+	if is_overclocked:
+		_end_overclock()
+	if is_attacking:
+		_cancel_attack()
 	
 	if hurtbox:
 		hurtbox.monitoring = false
@@ -490,9 +556,83 @@ func _trigger_defeat() -> void:
 		motion_trail.stop_trail()
 	if anim_player:
 		anim_player.stop()
+	var body_col := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_col:
+		body_col.disabled = true
 		
-	_pose_defeat_rig()
+	VFXManager.spawn_shockwave(global_position, 2.8, Color(0.85, 0.08, 0.12))
+	HitStopManager.trigger_scaled_hitstop(0.14, 0.85)
+	GlobalEvents.stage_defeat_cutscene_started.emit(_last_knock_dir)
+	
+	_start_ragdoll_simulation(_last_knock_dir)
+	
+	await get_tree().create_timer(2.1).timeout
+	if not is_defeated:
+		return
 	GlobalEvents.stage_failed.emit(death_count)
+
+func _start_ragdoll_simulation(knock_dir: Vector3) -> void:
+	var skel: Skeleton3D = _find_skeleton(model_holder)
+	if not skel:
+		_pose_defeat_rig()
+		return
+		
+	if _ragdoll_sim and is_instance_valid(_ragdoll_sim):
+		_ragdoll_sim.physical_bones_stop_simulation()
+		_ragdoll_sim.queue_free()
+		_ragdoll_sim = null
+		
+	_ragdoll_sim = PhysicalBoneSimulator3D.new()
+	skel.add_child(_ragdoll_sim)
+	
+	# Create physical bodies for core humanoid bones with floor/wall collision (layer 1)
+	var bone_specs: Array = [
+		["腰", 0.11, 0.24, 14.0],
+		["上半身", 0.11, 0.26, 12.0],
+		["頭", 0.10, 0.22, 6.0],
+		["腕.L", 0.055, 0.24, 4.0],
+		["ひじ.L", 0.05, 0.22, 3.0],
+		["腕.R", 0.055, 0.24, 4.0],
+		["ひじ.R", 0.05, 0.22, 3.0],
+		["足.L", 0.075, 0.34, 7.0],
+		["ひざ.L", 0.065, 0.32, 5.0],
+		["足.R", 0.075, 0.34, 7.0],
+		["ひざ.R", 0.065, 0.32, 5.0],
+	]
+	for spec in bone_specs:
+		var bname: String = spec[0]
+		if skel.find_bone(bname) == -1:
+			continue
+		var pb := PhysicalBone3D.new()
+		pb.bone_name = bname
+		pb.mass = spec[3]
+		pb.collision_layer = 0
+		pb.collision_mask = 1
+		pb.joint_type = PhysicalBone3D.JOINT_TYPE_CONE
+		pb.linear_damp = 1.2
+		pb.angular_damp = 3.5
+		var pshape := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = spec[1]
+		cap.height = spec[2]
+		pshape.shape = cap
+		pb.add_child(pshape)
+		_ragdoll_sim.add_child(pb)
+		
+	await get_tree().process_frame
+	if not is_instance_valid(_ragdoll_sim) or not is_defeated:
+		return
+	_ragdoll_sim.active = true
+	_ragdoll_sim.physical_bones_start_simulation()
+	
+	var dir := knock_dir
+	if dir.length() < 0.05:
+		dir = model_holder.global_transform.basis.z.normalized()
+	var base_impulse: Vector3 = dir * 3.8 + Vector3(0.0, 1.6, 0.0)
+	for child in _ragdoll_sim.get_children():
+		if child is PhysicalBone3D:
+			var mult := 1.25 if child.bone_name in ["上半身", "頭"] else 0.75
+			child.apply_central_impulse(base_impulse * mult * child.mass * 0.14)
 
 func _pose_defeat_rig() -> void:
 	# 1. Pose Skeleton3D bones for defeat posture
@@ -545,11 +685,93 @@ func _pose_defeat_rig() -> void:
 	VFXManager.spawn_shockwave(global_position, 2.4, Color(0.65, 0.08, 0.12))
 	HitStopManager.trigger_scaled_hitstop(0.12, 0.8)
 
+func play_victory_pose() -> void:
+	if is_defeated or is_dead or is_victory:
+		return
+	is_victory = true
+	input_enabled = false
+	is_invulnerable = true
+	is_parrying = false
+	is_dashing = false
+	if is_attacking:
+		_cancel_attack()
+	if melee_hitbox:
+		melee_hitbox.deactivate()
+	if motion_trail:
+		motion_trail.stop_trail()
+
+	# Return to clean standing idle while camera zooms in
+	if anim_player and anim_player.has_animation("idle"):
+		current_anim_name = "idle"
+		anim_player.play("idle", 0.12)
+
+	await get_tree().create_timer(0.55).timeout
+	if not is_victory:
+		return
+
+	if anim_player:
+		anim_player.stop()
+
+	var skel: Skeleton3D = _find_skeleton(model_holder)
+	if skel:
+		# Pose key bones smoothly from their current idle pose into a triumphant victory stance
+		var offsets: Dictionary = {
+			"上半身": Vector3(-0.08, 0.14, 0.0),
+			"頭": Vector3(-0.10, -0.10, 0.04),
+			"腕.R": Vector3(-0.55, 0.15, -1.15),
+			"ひじ.R": Vector3(-0.45, 0.0, -0.55),
+			"腕.L": Vector3(0.18, -0.10, 0.38),
+			"ひじ.L": Vector3(-0.25, 0.0, 0.25),
+		}
+		var start_rots: Dictionary = {}
+		var end_rots: Dictionary = {}
+		for bname in offsets.keys():
+			var idx: int = skel.find_bone(bname)
+			if idx != -1:
+				var cur_rot: Quaternion = skel.get_bone_pose_rotation(idx)
+				start_rots[idx] = cur_rot
+				end_rots[idx] = cur_rot * Quaternion.from_euler(offsets[bname])
+
+		var pose_tw = create_tween()
+		pose_tw.tween_method(func(t: float) -> void:
+			if not is_instance_valid(skel) or not is_victory:
+				return
+			for idx in start_rots.keys():
+				skel.set_bone_pose_rotation(idx, start_rots[idx].slerp(end_rots[idx], t))
+		, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	VFXManager.spawn_shockwave(global_position, 3.6, Color(1.0, 0.85, 0.25))
+
+func exit_victory_to_explore() -> void:
+	is_victory = false
+	is_invulnerable = false
+	input_enabled = true
+	var skel: Skeleton3D = _find_skeleton(model_holder)
+	if skel:
+		skel.clear_bones_global_pose_override()
+		for b in range(skel.get_bone_count()):
+			skel.set_bone_pose_rotation(b, Quaternion.IDENTITY)
+	current_anim_name = ""
+	_play_anim("idle", 0.15)
+
+func prepare_for_next_stage(new_spawn: Vector3) -> void:
+	spawn_position = new_spawn
+	death_count = 0
+	current_health = max_health
+	is_dead = false
+	is_defeated = false
+	is_victory = false
+	is_invulnerable = false
+	velocity = Vector3.ZERO
+	GlobalEvents.player_health_changed.emit(current_health, max_health)
+	GlobalEvents.player_death_occurred.emit(0, max_allowed_deaths)
+
 func reset_player() -> void:
 	current_health = max_health
 	death_count = 0
 	is_dead = false
 	is_defeated = false
+	is_victory = false
 	input_enabled = false
 	is_invulnerable = false
 	
@@ -561,15 +783,85 @@ func reset_player() -> void:
 	model_holder.scale = Vector3.ONE
 	
 	var skel: Skeleton3D = _find_skeleton(model_holder)
+	if _ragdoll_sim and is_instance_valid(_ragdoll_sim):
+		_ragdoll_sim.physical_bones_stop_simulation()
+		_ragdoll_sim.queue_free()
+		_ragdoll_sim = null
 	if skel:
 		skel.clear_bones_global_pose_override()
 		for b in range(skel.get_bone_count()):
 			skel.set_bone_pose_rotation(b, Quaternion.IDENTITY)
 			skel.set_bone_pose_position(b, Vector3.ZERO)
 			
+	var body_col := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_col:
+		body_col.disabled = false
 	if hurtbox:
 		hurtbox.monitoring = true
 		hurtbox.monitorable = true
+
+	is_overclocked = false
+	overclock_timer = 0.0
+	current_stim = clamp(starting_stim, 0.0, max_stim)
+	if overclock_light:
+		overclock_light.visible = false
+	GlobalEvents.player_stim_changed.emit(current_stim, max_stim, false)
 		
 	GlobalEvents.player_health_changed.emit(current_health, max_health)
 	_play_anim("idle", 0.0)
+
+func _setup_overclock_light() -> void:
+	if not model_holder:
+		return
+	overclock_light = OmniLight3D.new()
+	overclock_light.light_color = Color(1.0, 0.25, 0.15)
+	overclock_light.light_energy = 2.8
+	overclock_light.omni_range = 4.5
+	overclock_light.position = Vector3(0, 1.1, 0)
+	overclock_light.visible = false
+	model_holder.add_child(overclock_light)
+
+func _on_global_hit_registered(attacker: Node3D, _target: Node3D, _damage: float, _is_critical: bool) -> void:
+	if attacker == self and not is_overclocked:
+		_add_stim(stim_per_hit)
+
+func _on_global_enemy_killed(_enemy: Node3D) -> void:
+	if not is_overclocked and not is_defeated:
+		_add_stim(stim_per_kill)
+
+func _add_stim(amount: float) -> void:
+	if is_overclocked or is_defeated or amount <= 0.0:
+		return
+	var prev := current_stim
+	current_stim = clamp(current_stim + amount, 0.0, max_stim)
+	if current_stim != prev:
+		GlobalEvents.player_stim_changed.emit(current_stim, max_stim, false)
+
+func _activate_overclock() -> void:
+	is_overclocked = true
+	overclock_timer = overclock_duration
+	current_stim = max_stim
+	dash_cooldown_timer = 0.0
+	GlobalEvents.player_dash_cooldown_updated.emit(0.0, dash_cooldown * overclock_dash_cd_mult)
+	
+	if overclock_heal_on_activate > 0.0 and current_health < max_health:
+		current_health = min(max_health, current_health + overclock_heal_on_activate)
+		GlobalEvents.player_health_changed.emit(current_health, max_health)
+		GlobalEvents.damage_number_requested.emit(global_position + Vector3(0, 2.0, 0), "+%d HP" % int(overclock_heal_on_activate), Color(0.25, 0.95, 0.45))
+	
+	if overclock_light:
+		overclock_light.visible = true
+	
+	VFXManager.spawn_shockwave(global_position, 4.8, Color(1.0, 0.25, 0.15))
+	HitStopManager.trigger_scaled_hitstop(0.08, 0.5)
+	GlobalEvents.overclock_activated.emit(overclock_duration)
+	GlobalEvents.player_stim_changed.emit(current_stim, max_stim, true)
+
+func _end_overclock() -> void:
+	is_overclocked = false
+	overclock_timer = 0.0
+	current_stim = 0.0
+	if overclock_light:
+		overclock_light.visible = false
+	GlobalEvents.overclock_ended.emit()
+	GlobalEvents.player_stim_changed.emit(current_stim, max_stim, false)

@@ -1,0 +1,10 @@
+{
+  "name": "uprising-character-3d-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless Three.js GLB authoring, validation, and preview tools for Uprising: The Blood Sacrament",
+  "dependencies": {
+    "three": "^0.175.0"
+  }
+}
