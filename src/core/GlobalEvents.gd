@@ -36,8 +36,30 @@ var challenge_mode: bool = false
 var stage_best_stars: Dictionary = {1: 0, 2: 0, 3: 0}
 var stage_cleared: Dictionary = {1: false, 2: false, 3: false}
 
+# Boot flow, character profile, and loading screen state
+var has_played_boot_intro: bool = false
+var last_played_character: String = "belle"
+var pending_load_scene: String = "res://src/ui/StageSelectMap.tscn"
+var pending_load_duration: float = 10.0
+
 func _ready() -> void:
 	_ensure_input_mappings()
+	load_profile()
+
+func load_profile() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://player_profile.cfg") == OK:
+		last_played_character = str(cfg.get_value("profile", "last_character", "belle"))
+
+func save_profile() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("profile", "last_character", last_played_character)
+	cfg.save("user://player_profile.cfg")
+
+func transition_with_loading_screen(tree: SceneTree, target_scene: String, duration: float = 10.0) -> void:
+	pending_load_scene = target_scene
+	pending_load_duration = duration
+	tree.change_scene_to_file("res://src/ui/LoadingScreen.tscn")
 
 func _ensure_input_mappings() -> void:
 	_register_key_action("move_up", KEY_W)

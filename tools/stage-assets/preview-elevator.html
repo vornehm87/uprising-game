@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Uprising — Sanctum Elevator 3D Preview & QA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #06070a;
+      color: #e4e8ef;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden;
+    }
+    #viewport { position: relative; width: 100vw; height: 100vh; }
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      width: 312px;
+      background: rgba(12, 14, 20, 0.90);
+      border: 1px solid #323846;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11px;
+    }
+    h1 { font-size: 12px; color: #ff3a49; letter-spacing: 0.06em; }
+    .row { display: flex; flex-wrap: wrap; gap: 5px; }
+    button {
+      background: #1b202b;
+      color: #e4e8ef;
+      border: 1px solid #3c4456;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { border-color: #38d9ff; }
+    button.active { background: #36171d; border-color: #ff4757; color: #fff; }
+    button.gold { background: #352b16; border-color: #c89f4b; color: #ffe7a3; }
+    #stats {
+      background: #090b0f;
+      border: 1px solid #232834;
+      border-radius: 4px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      color: #a8b3c4;
+      font-size: 10.5px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/build/three.module.js",
+      "three/addons/": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="viewport">
+  <div id="hud">
+    <h1>SANCTUM ELEVATOR // MAIN MENU QA</h1>
+    <div class="row" id="cam-presets">
+      <button data-preset="ascend" class="active">Ascend (MainMenu)</button>
+      <button data-preset="landing">Landing (Open)</button>
+      <button data-preset="hero">3/4 Hero</button>
+      <button data-preset="interior">Interior Close</button>
+      <button data-preset="roof">Hoist Roof</button>
+    </div>
+    <div class="row">
+      <button id="btn-seq" class="active">Seq 10s: ON</button>
+      <button id="btn-next-shot" class="gold">Next Angle</button>
+      <button id="btn-doors" class="gold">Open Doors</button>
+    </div>
+    <div class="row">
+      <button id="btn-ascend" class="active">Ascend: ON</button>
+      <button id="btn-belle" class="active">Belle: ON</button>
+      <button id="btn-wire">Wireframe</button>
+    </div>
+    <div id="stats">Loading Sanctum Elevator assets...</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const BAY_SPACING = 4.2;
+const BAY_COUNT = 8;
+const SHOT_DURATION = 10.0;
+
+const ELEVATOR_SHOTS = [
+  {
+    name: 'Exterior Glass Establishing',
+    posStart: [-0.32, 1.48, 3.85],
+    posEnd: [-0.22, 1.42, 3.35],
+    lookStart: [0.02, 1.18, -0.10],
+    lookEnd: [0.0, 1.24, -0.15],
+    fov: 38,
+  },
+  {
+    name: 'Interior Low-Angle Hero',
+    posStart: [-0.88, 0.58, 0.86],
+    posEnd: [-0.82, 0.92, 0.78],
+    lookStart: [0.06, 1.12, -0.18],
+    lookEnd: [0.04, 1.32, -0.18],
+    fov: 42,
+  },
+  {
+    name: 'Right-Side Profile Dolly',
+    posStart: [0.94, 1.44, 0.56],
+    posEnd: [0.92, 1.38, 0.92],
+    lookStart: [-0.04, 1.34, -0.18],
+    lookEnd: [0.0, 1.30, -0.15],
+    fov: 36,
+  },
+  {
+    name: 'Upper-Left High-Angle',
+    posStart: [-0.98, 2.28, 0.95],
+    posEnd: [-0.62, 2.22, 1.02],
+    lookStart: [0.04, 1.18, -0.16],
+    lookEnd: [0.0, 1.12, -0.15],
+    fov: 44,
+  },
+  {
+    name: 'Intimate Portrait Close-Up',
+    posStart: [0.36, 1.56, 0.72],
+    posEnd: [0.48, 1.52, 1.02],
+    lookStart: [0.0, 1.44, -0.15],
+    lookEnd: [-0.02, 1.38, -0.15],
+    fov: 32,
+  },
+];
+
+const PRESETS = {
+  ascend: { pos: [-0.28, 1.48, 3.85], target: [0.02, 1.18, -0.10] },
+  landing: { pos: [-0.35, 1.44, 6.20], target: [-0.08, 1.15, 2.85] },
+  hero: { pos: [2.85, 1.95, 3.95], target: [0.0, 1.30, 0.25] },
+  interior: { pos: [-0.68, 1.40, 1.15], target: [0.22, 1.22, -1.10] },
+  roof: { pos: [2.45, 3.55, 2.65], target: [0.0, 2.55, -0.15] },
+};
+
+const container = document.getElementById('viewport');
+const statsEl = document.getElementById('stats');
+const btnSeq = document.getElementById('btn-seq');
+const btnNextShot = document.getElementById('btn-next-shot');
+const btnDoors = document.getElementById('btn-doors');
+const btnAscend = document.getElementById('btn-ascend');
+const btnBelle = document.getElementById('btn-belle');
+const btnWire = document.getElementById('btn-wire');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050608);
+scene.fog = new THREE.FogExp2(0x0a080c, 0.032);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 80);
+camera.position.set(...PRESETS.ascend.pos);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...PRESETS.ascend.target);
+controls.enableDamping = true;
+controls.update();
+
+// Lighting matching MainMenu.gd atmosphere
+scene.add(new THREE.AmbientLight(0x2e303d, 0.85));
+scene.add(new THREE.HemisphereLight(0x6c82a8, 0x1a1216, 0.65));
+
+const dirLight = new THREE.DirectionalLight(0xbfd6ff, 1.15);
+dirLight.position.set(2.4, 5.4, 3.8);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+const roofFill = new THREE.DirectionalLight(0xd9c2a3, 0.6);
+roofFill.position.set(-1.8, 4.2, -2.5);
+scene.add(roofFill);
+
+const elevLight = new THREE.PointLight(0xffe0d1, 3.2, 6.0, 1.6);
+elevLight.position.set(0.0, 2.42, 0.15);
+scene.add(elevLight);
+
+const landingSpot = new THREE.SpotLight(0xffe6cc, 0.0, 11.0, Math.PI * 0.24, 0.35, 1.4);
+landingSpot.position.set(1.4, 3.9, 5.2);
+landingSpot.target.position.set(0.7, 0.95, 2.0);
+scene.add(landingSpot);
+scene.add(landingSpot.target);
+
+// Sanctum Landing Deck (mirrors MainMenu.gd z = 1.4..7.6)
+const landingFloor = new THREE.Mesh(
+  new THREE.BoxGeometry(12.0, 0.2, 6.2),
+  new THREE.MeshStandardMaterial({ color: 0x14171e, metalness: 0.55, roughness: 0.45 })
+);
+landingFloor.position.set(0, -0.1, 4.5);
+landingFloor.receiveShadow = true;
+scene.add(landingFloor);
+
+const loader = new GLTFLoader();
+let doorLeft = null;
+let doorRight = null;
+const shaftBays = [];
+let charRoot = new THREE.Group();
+charRoot.position.set(0, 0, -0.15);
+scene.add(charRoot);
+
+let doorsOpen = false;
+let doorAnimT = 0; // 0 = closed, 1 = open
+let ascending = true;
+let seqActive = true;
+let shotIndex = 0;
+let shotTimer = 0;
+let wireframe = false;
+let carTris = 0;
+let bayTris = 0;
+let carMatCount = 0;
+let belleMode = 'loading';
+let charMixer = null;
+
+function smoothstep01(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+}
+
+function applyShot(idx, snap = true) {
+  shotIndex = ((idx % ELEVATOR_SHOTS.length) + ELEVATOR_SHOTS.length) % ELEVATOR_SHOTS.length;
+  shotTimer = 0;
+  const s = ELEVATOR_SHOTS[shotIndex];
+  if (snap) {
+    camera.fov = s.fov;
+    camera.updateProjectionMatrix();
+    camera.position.set(...s.posStart);
+    controls.target.set(...s.lookStart);
+    controls.update();
+  }
+  updateStats();
+}
+
+function setSeqActive(on) {
+  seqActive = on;
+  btnSeq.textContent = `Seq 10s: ${seqActive ? 'ON' : 'OFF'}`;
+  btnSeq.classList.toggle('active', seqActive);
+  if (seqActive) {
+    if (doorsOpen) toggleDoors(false);
+    document.querySelectorAll('#cam-presets button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.preset === 'ascend');
+    });
+    applyShot(shotIndex, true);
+  } else {
+    updateStats();
+  }
+}
+
+controls.addEventListener('start', () => {
+  if (seqActive) setSeqActive(false);
+});
+
+function countSceneStats(root) {
+  let tris = 0;
+  const mats = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    mats.add(o.material);
+    const geo = o.geometry;
+    tris += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+  });
+  return { tris: Math.round(tris), mats: mats.size };
+}
+
+function addStandInFallback() {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc29b8a, roughness: 0.65 });
+  const armor = new THREE.MeshStandardMaterial({ color: 0x992030, roughness: 0.4, metalness: 0.4 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.9, 6, 12), armor);
+  body.position.set(0, 0.85, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), mat);
+  head.position.set(0, 1.56, 0);
+  charRoot.add(body, head);
+  belleMode = '1.7m stand-in';
+}
+
+async function init() {
+  const [carGltf, bayGltf] = await Promise.all([
+    loader.loadAsync('/src/ui/assets/sanctum_elevator_car.glb'),
+    loader.loadAsync('/src/ui/assets/sanctum_elevator_shaft_bay.glb'),
+  ]);
+
+  const car = carGltf.scene;
+  scene.add(car);
+  doorLeft = car.getObjectByName('DoorLeft') || null;
+  doorRight = car.getObjectByName('DoorRight') || null;
+
+  const carStats = countSceneStats(car);
+  carTris = carStats.tris;
+  carMatCount = carStats.mats;
+
+  const bayStats = countSceneStats(bayGltf.scene);
+  bayTris = bayStats.tris;
+
+  for (let i = 0; i < BAY_COUNT; i++) {
+    const bay = bayGltf.scene.clone(true);
+    bay.position.set(0, (i - 3) * BAY_SPACING, 0);
+    scene.add(bay);
+    shaftBays.push(bay);
+  }
+
+  try {
+    const belleGltf = await loader.loadAsync('/src/entities/player/models/belle.glb');
+    charRoot.add(belleGltf.scene);
+    if (belleGltf.animations && belleGltf.animations.length > 0) {
+      charMixer = new THREE.AnimationMixer(belleGltf.scene);
+      const idle = belleGltf.animations.find((c) => c.name === 'idle') || belleGltf.animations[0];
+      charMixer.clipAction(idle).play();
+    }
+    belleMode = 'belle.glb';
+  } catch {
+    addStandInFallback();
+  }
+
+  updateStats();
+}
+
+function updateStats() {
+  const shot = ELEVATOR_SHOTS[shotIndex];
+  const seqLine = seqActive
+    ? `Shot ${shotIndex + 1}/${ELEVATOR_SHOTS.length}: ${shot.name} (${shotTimer.toFixed(1)}s / ${SHOT_DURATION.toFixed(1)}s)`
+    : `Seq: PAUSED (Shot ${shotIndex + 1}/${ELEVATOR_SHOTS.length})`;
+  statsEl.textContent = [
+    seqLine,
+    `Car: ${carTris} tris | ${carMatCount} mats`,
+    `Shaft Bay: ${bayTris} tris x ${BAY_COUNT}`,
+    `Doors: ${doorsOpen ? 'OPEN (+-1.95m)' : 'CLOSED (+-0.60m)'}`,
+    `Hoist: ${ascending ? 'ASCENDING 3.2 m/s' : 'PARKED'} | ${charRoot.visible ? belleMode : 'HIDDEN'}`,
+  ].join('\n');
+}
+
+function setPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  if (name === 'ascend') {
+    setSeqActive(true);
+    applyShot(0, true);
+  } else {
+    setSeqActive(false);
+    camera.fov = 38;
+    camera.updateProjectionMatrix();
+    camera.position.set(...p.pos);
+    controls.target.set(...p.target);
+    controls.update();
+  }
+  document.querySelectorAll('#cam-presets button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === name);
+  });
+  if (name === 'landing' && !doorsOpen) toggleDoors(true);
+}
+
+function toggleDoors(forceState = null) {
+  doorsOpen = forceState !== null ? forceState : !doorsOpen;
+  btnDoors.textContent = doorsOpen ? 'Close Doors' : 'Open Doors';
+  landingSpot.intensity = doorsOpen ? 4.5 : 0.0;
+  updateStats();
+}
+
+document.getElementById('cam-presets').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-preset]');
+  if (btn) setPreset(btn.dataset.preset);
+});
+
+btnSeq.addEventListener('click', () => setSeqActive(!seqActive));
+btnNextShot.addEventListener('click', () => {
+  if (!seqActive) {
+    seqActive = true;
+    btnSeq.textContent = 'Seq 10s: ON';
+    btnSeq.classList.add('active');
+    if (doorsOpen) toggleDoors(false);
+  }
+  applyShot(shotIndex + 1, true);
+});
+btnDoors.addEventListener('click', () => toggleDoors());
+
+btnAscend.addEventListener('click', () => {
+  ascending = !ascending;
+  btnAscend.textContent = `Ascend: ${ascending ? 'ON' : 'OFF'}`;
+  btnAscend.classList.toggle('active', ascending);
+  updateStats();
+});
+
+btnBelle.addEventListener('click', () => {
+  charRoot.visible = !charRoot.visible;
+  btnBelle.textContent = `Belle: ${charRoot.visible ? 'ON' : 'OFF'}`;
+  btnBelle.classList.toggle('active', charRoot.visible);
+  updateStats();
+});
+
+btnWire.addEventListener('click', () => {
+  wireframe = !wireframe;
+  btnWire.classList.toggle('active', wireframe);
+  scene.traverse((o) => {
+    if (o.isMesh && o.material && !o.material.transparent) {
+      o.material.wireframe = wireframe;
+    }
+  });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+let tAccum = 0;
+let statsTick = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  tAccum += dt;
+
+  if (charMixer) charMixer.update(dt);
+
+  if (seqActive) {
+    shotTimer += dt;
+    if (shotTimer >= SHOT_DURATION) {
+      applyShot(shotIndex + 1, true);
+    } else {
+      const s = ELEVATOR_SHOTS[shotIndex];
+      const u = smoothstep01(shotTimer / SHOT_DURATION);
+      if (camera.fov !== s.fov) {
+        camera.fov = s.fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.position.set(
+        THREE.MathUtils.lerp(s.posStart[0], s.posEnd[0], u),
+        THREE.MathUtils.lerp(s.posStart[1], s.posEnd[1], u),
+        THREE.MathUtils.lerp(s.posStart[2], s.posEnd[2], u)
+      );
+      controls.target.set(
+        THREE.MathUtils.lerp(s.lookStart[0], s.lookEnd[0], u),
+        THREE.MathUtils.lerp(s.lookStart[1], s.lookEnd[1], u),
+        THREE.MathUtils.lerp(s.lookStart[2], s.lookEnd[2], u)
+      );
+    }
+    statsTick += dt;
+    if (statsTick >= 0.1) {
+      statsTick = 0;
+      updateStats();
+    }
+  }
+
+  // Smooth cubic-style slide matching MainMenu.gd +-0.60 <-> +-1.95
+  const targetDoorT = doorsOpen ? 1 : 0;
+  doorAnimT += (targetDoorT - doorAnimT) * Math.min(1, dt * 7.5);
+  const ease = 1 - Math.pow(1 - doorAnimT, 3);
+  if (doorLeft && doorRight) {
+    doorLeft.position.x = THREE.MathUtils.lerp(-0.60, -1.95, doorsOpen ? ease : doorAnimT);
+    doorRight.position.x = THREE.MathUtils.lerp(0.60, 1.95, doorsOpen ? ease : doorAnimT);
+  }
+
+  // Scroll 8 shaft bays downward at 3.2 m/s while ascending
+  if (ascending && shaftBays.length === BAY_COUNT) {
+    const minY = -3.0 * BAY_SPACING;
+    const totalSpan = BAY_COUNT * BAY_SPACING;
+    for (const bay of shaftBays) {
+      bay.position.y -= 3.2 * dt;
+      if (bay.position.y < minY - BAY_SPACING * 0.5) {
+        bay.position.y += totalSpan;
+      }
+    }
+    elevLight.intensity = 3.1 + Math.sin(tAccum * 11.0) * 0.22 + Math.sin(tAccum * 29.0) * 0.10;
+  } else {
+    elevLight.intensity = 2.7;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+init().catch((err) => {
+  statsEl.textContent = `ERROR: ${err.message}`;
+  console.error(err);
+});
+animate();
+</script>
+</body>
+</html>

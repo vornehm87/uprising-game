@@ -10,6 +10,8 @@ const POOL_SIZE: int = 16
 var _players: Array[AudioStreamPlayer] = []
 var _pool_index: int = 0
 var _sfx_bank: Dictionary = {}
+var _ambient_player: AudioStreamPlayer = null
+var _ambient_tween: Tween = null
 
 var master_volume: float = 0.85
 var sfx_volume: float = 0.9
@@ -17,8 +19,36 @@ var sfx_volume: float = 0.9
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_init_player_pool()
+	_init_ambient_player()
 	_generate_sfx_bank()
 	_connect_global_events()
+
+func _init_ambient_player() -> void:
+	_ambient_player = AudioStreamPlayer.new()
+	_ambient_player.bus = "Master"
+	add_child(_ambient_player)
+
+func play_ambient(sfx_name: String, volume_db_offset: float = -6.0) -> void:
+	if not _sfx_bank.has(sfx_name) or not _ambient_player:
+		return
+	if _ambient_tween and _ambient_tween.is_valid():
+		_ambient_tween.kill()
+	_ambient_player.stream = _sfx_bank[sfx_name]
+	var linear_vol: float = clamp(master_volume * sfx_volume, 0.0001, 1.5)
+	_ambient_player.volume_db = linear_to_db(linear_vol) + volume_db_offset
+	_ambient_player.play()
+
+func stop_ambient(fade_time: float = 0.6) -> void:
+	if not _ambient_player or not _ambient_player.playing:
+		return
+	if _ambient_tween and _ambient_tween.is_valid():
+		_ambient_tween.kill()
+	if fade_time <= 0.02:
+		_ambient_player.stop()
+		return
+	_ambient_tween = create_tween()
+	_ambient_tween.tween_property(_ambient_player, "volume_db", -55.0, fade_time)
+	_ambient_tween.tween_callback(_ambient_player.stop)
 
 func _init_player_pool() -> void:
 	for i in range(POOL_SIZE):
@@ -101,6 +131,9 @@ func _generate_sfx_bank() -> void:
 	_sfx_bank["ui_click"] = _make_tone_sweep(0.05, 760.0, 540.0, 0.25, false)
 	_sfx_bank["victory"] = _make_chord(0.65, [293.66, 440.0, 587.33, 880.0], 0.5)
 	_sfx_bank["defeat"] = _make_chord(0.75, [220.0, 207.65, 146.83], 0.5)
+	_sfx_bank["elevator_hum_loop"] = _make_eerie_elevator_loop(3.0, 0.34)
+	_sfx_bank["elevator_stop"] = _make_elevator_stop(0.95, 0.55)
+	_sfx_bank["elevator_doors"] = _make_noise_sweep(0.65, 620.0, 140.0, 0.40)
 
 func _build_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
@@ -188,4 +221,39 @@ func _make_chord(duration: float, freqs: Array, amp: float) -> AudioStreamWAV:
 			sum += sin(TAU * float(f) * float(i) / float(SAMPLE_RATE))
 		sum /= float(max(1, freqs.size()))
 		buf[i] = sum * attack * decay * amp
+	return _build_wav(buf)
+
+func _make_eerie_elevator_loop(duration: float, amp: float) -> AudioStreamWAV:
+	var count := int(duration * SAMPLE_RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(count)
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(SAMPLE_RATE)
+		# Integer-cycle harmonics over 3.0s for seamless looping + eerie beating
+		var drone := sin(TAU * 55.0 * t) * 0.45 + sin(TAU * 57.0 * t) * 0.35 + sin(TAU * 110.0 * t) * 0.22
+		var wobble := sin(TAU * (1.0 / duration) * t) * 0.18 + 0.82
+		var rattle_pulse := maxf(0.0, sin(TAU * 2.0 * t)) * 0.25
+		var noise := randf_range(-1.0, 1.0)
+		lp = lerp(lp, noise, 0.06)
+		buf[i] = (drone * wobble + lp * (0.28 + rattle_pulse)) * amp
+	var wav := _build_wav(buf)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	return wav
+
+func _make_elevator_stop(duration: float, amp: float) -> AudioStreamWAV:
+	var count := int(duration * SAMPLE_RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var t := float(i) / float(count)
+		var sec := float(i) / float(SAMPLE_RATE)
+		var thud_env := pow(maxf(0.0, 1.0 - t * 3.5), 2.5)
+		var thud := sin(TAU * lerp(95.0, 32.0, minf(1.0, t * 4.0)) * sec) * thud_env * 0.7
+		var chime_t := maxf(0.0, sec - 0.14)
+		var chime_env := exp(-chime_t * 3.8) if sec >= 0.14 else 0.0
+		var chime := (sin(TAU * 659.25 * chime_t) * 0.55 + sin(TAU * 987.77 * chime_t) * 0.45) * chime_env * 0.45
+		buf[i] = (thud + chime) * amp
 	return _build_wav(buf)

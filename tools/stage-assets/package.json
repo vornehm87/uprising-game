@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Authoring tools for procedural Uprising stage assets",
   "scripts": {
-    "generate:cistern": "node generate_cistern_dressing.mjs"
+    "generate:cistern": "node generate_cistern_dressing.mjs",
+    "generate:elevator": "node generate_sanctum_elevator.mjs"
   },
   "dependencies": {
     "@gltf-transform/cli": "4.5.1",
