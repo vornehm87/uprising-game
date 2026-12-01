@@ -1,0 +1,2109 @@
+{
+  "version": 1,
+  "name": "chapter_01_river_road",
+  "arena": {
+    "width": 28,
+    "depth": 200,
+    "floorY": 0,
+    "floorStyle": "stone",
+    "wallHeight": 2.4,
+    "autoPerimeterWalls": true
+  },
+  "props": [
+    {
+      "id": "ch1_prop_1",
+      "asset": "res://src/levels/river_road/assets/solterre_solar_arch.glb",
+      "name": "Banquet Solar Arch",
+      "position": [
+        0,
+        0,
+        78
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "none"
+    },
+    {
+      "id": "ch1_prop_2",
+      "asset": "res://src/levels/river_road/assets/solterre_banquet_wreckage.glb",
+      "name": "Banquet Wreckage W",
+      "position": [
+        -5.7,
+        0,
+        91
+      ],
+      "rotation": [
+        0,
+        1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_3",
+      "asset": "res://src/levels/river_road/assets/solterre_banquet_wreckage.glb",
+      "name": "Banquet Wreckage E",
+      "position": [
+        5.7,
+        0,
+        91
+      ],
+      "rotation": [
+        0,
+        1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_4",
+      "asset": "res://src/levels/river_road/assets/bormes_security_console.glb",
+      "name": "Gallery Shutter Console W",
+      "position": [
+        -7.2,
+        0,
+        71
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_5",
+      "asset": "res://src/levels/river_road/assets/bormes_security_console.glb",
+      "name": "Gallery Shutter Console E",
+      "position": [
+        7.2,
+        0,
+        59
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_6",
+      "asset": "res://src/levels/river_road/assets/solterre_artillery_rubble.glb",
+      "name": "Colonnade Artillery Rubble 1",
+      "position": [
+        -5.5,
+        0,
+        46.6
+      ],
+      "rotation": [
+        0,
+        -0.12,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_7",
+      "asset": "res://src/levels/river_road/assets/solterre_artillery_rubble.glb",
+      "name": "Colonnade Artillery Rubble 2",
+      "position": [
+        5.5,
+        0,
+        43.4
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_8",
+      "asset": "res://src/levels/river_road/assets/solterre_artillery_rubble.glb",
+      "name": "Colonnade Artillery Rubble 3",
+      "position": [
+        -5.5,
+        0,
+        34.6
+      ],
+      "rotation": [
+        0,
+        -0.12,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_9",
+      "asset": "res://src/levels/river_road/assets/solterre_field_stretcher.glb",
+      "name": "Triage Field Stretcher",
+      "position": [
+        -8,
+        0,
+        27
+      ],
+      "rotation": [
+        0,
+        -0.16,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_10",
+      "asset": "res://src/levels/river_road/assets/bonalato_targeting_relay.glb",
+      "name": "Spotter Targeting Relay",
+      "position": [
+        7.6,
+        0,
+        9.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "none"
+    },
+    {
+      "id": "ch1_prop_11",
+      "asset": "res://src/levels/river_road/assets/bonalato_blast_door_frame.glb",
+      "name": "Adrienne Blast Door Frame",
+      "position": [
+        0,
+        0,
+        -17
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "none"
+    },
+    {
+      "id": "ch1_prop_12",
+      "asset": "res://src/levels/river_road/assets/solterre_solar_arch.glb",
+      "name": "Royal Wing Solar Arch",
+      "position": [
+        0,
+        0,
+        -39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ],
+      "collider": "none"
+    },
+    {
+      "id": "ch1_prop_13",
+      "asset": "res://src/levels/river_road/assets/bormes_security_console.glb",
+      "name": "Royal Wing Lock Console W",
+      "position": [
+        -7,
+        0,
+        -23
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_14",
+      "asset": "res://src/levels/river_road/assets/bormes_security_console.glb",
+      "name": "Royal Wing Lock Console E",
+      "position": [
+        7,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_15",
+      "asset": "res://src/levels/river_road/assets/solterre_shattered_rosette.glb",
+      "name": "Capture Room Shattered Rosette",
+      "position": [
+        7.2,
+        0,
+        -47
+      ],
+      "rotation": [
+        0,
+        -1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_16",
+      "asset": "res://src/levels/river_road/assets/seine_floodgate_handwheel.glb",
+      "name": "Floodgate Handwheel",
+      "position": [
+        -5.6,
+        0,
+        -64
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_17",
+      "asset": "res://src/levels/river_road/assets/seine_mooring_post.glb",
+      "name": "River Landing Mooring Post W",
+      "position": [
+        -8.8,
+        0,
+        -92.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "ch1_prop_18",
+      "asset": "res://src/levels/river_road/assets/seine_mooring_post.glb",
+      "name": "River Landing Mooring Post E",
+      "position": [
+        8.8,
+        0,
+        -92.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    }
+  ],
+  "markers": [
+    {
+      "id": "ch1_marker_1",
+      "kind": "player_spawn",
+      "name": "Antoine Spawn (Banquet Hall)",
+      "position": [
+        0,
+        0,
+        94.5
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 0,
+      "tag": "start"
+    },
+    {
+      "id": "ch1_marker_2",
+      "kind": "interactable",
+      "name": "Gallery Shutter W",
+      "position": [
+        -7.2,
+        0,
+        71
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 2,
+      "tag": "gallery_shutter"
+    },
+    {
+      "id": "ch1_marker_3",
+      "kind": "interactable",
+      "name": "Gallery Shutter E",
+      "position": [
+        7.2,
+        0,
+        59
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 2,
+      "tag": "gallery_shutter"
+    },
+    {
+      "id": "ch1_marker_4",
+      "kind": "trigger",
+      "name": "Artillery Strike Zone 1",
+      "position": [
+        0,
+        0,
+        48
+      ],
+      "rotationY": 0,
+      "size": [
+        20,
+        2,
+        2.5
+      ],
+      "wave": 3,
+      "tag": "artillery"
+    },
+    {
+      "id": "ch1_marker_5",
+      "kind": "trigger",
+      "name": "Artillery Strike Zone 2",
+      "position": [
+        0,
+        0,
+        42
+      ],
+      "rotationY": 0,
+      "size": [
+        20,
+        2,
+        2.5
+      ],
+      "wave": 3,
+      "tag": "artillery"
+    },
+    {
+      "id": "ch1_marker_6",
+      "kind": "trigger",
+      "name": "Artillery Strike Zone 3",
+      "position": [
+        0,
+        0,
+        36
+      ],
+      "rotationY": 0,
+      "size": [
+        20,
+        2,
+        2.5
+      ],
+      "wave": 3,
+      "tag": "artillery"
+    },
+    {
+      "id": "ch1_marker_7",
+      "kind": "interactable",
+      "name": "Retainer Triage",
+      "position": [
+        -8,
+        0,
+        27
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 4,
+      "tag": "triage_choice"
+    },
+    {
+      "id": "ch1_marker_8",
+      "kind": "interactable",
+      "name": "Targeting Relay",
+      "position": [
+        7.6,
+        0,
+        9.5
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 5,
+      "tag": "relay"
+    },
+    {
+      "id": "ch1_marker_9",
+      "kind": "interactable",
+      "name": "Royal Wing Lock W",
+      "position": [
+        -7,
+        0,
+        -23
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 7,
+      "tag": "wing_lock"
+    },
+    {
+      "id": "ch1_marker_10",
+      "kind": "interactable",
+      "name": "Royal Wing Lock E",
+      "position": [
+        7,
+        0,
+        -32
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 7,
+      "tag": "wing_lock"
+    },
+    {
+      "id": "ch1_marker_11",
+      "kind": "interactable",
+      "name": "Floodgate Handwheel",
+      "position": [
+        -5.6,
+        0,
+        -64
+      ],
+      "rotationY": 0,
+      "size": [
+        1.4,
+        2,
+        1.4
+      ],
+      "wave": 9,
+      "tag": "floodgate"
+    },
+    {
+      "id": "ch1_marker_12",
+      "kind": "trigger",
+      "name": "Seine Extraction Point",
+      "position": [
+        0,
+        0,
+        -95
+      ],
+      "rotationY": 0,
+      "size": [
+        4.8,
+        2.5,
+        4
+      ],
+      "wave": 10,
+      "tag": "extraction"
+    },
+    {
+      "id": "ch1_marker_13",
+      "kind": "gate",
+      "name": "HallServiceGate",
+      "position": [
+        0,
+        0,
+        77.5
+      ],
+      "rotationY": 0,
+      "size": [
+        5.2,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_1"
+    },
+    {
+      "id": "ch1_marker_14",
+      "kind": "gate",
+      "name": "GalleryShutterGate",
+      "position": [
+        0,
+        0,
+        54
+      ],
+      "rotationY": 0,
+      "size": [
+        6,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_2"
+    },
+    {
+      "id": "ch1_marker_15",
+      "kind": "gate",
+      "name": "WestColonnadeGate",
+      "position": [
+        0,
+        0,
+        33
+      ],
+      "rotationY": 0,
+      "size": [
+        8,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_3"
+    },
+    {
+      "id": "ch1_marker_16",
+      "kind": "gate",
+      "name": "TriageRouteGate",
+      "position": [
+        0,
+        0,
+        17
+      ],
+      "rotationY": 0,
+      "size": [
+        9,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_4"
+    },
+    {
+      "id": "ch1_marker_17",
+      "kind": "gate",
+      "name": "CourtyardBlastGate",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "size": [
+        6.8,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_5"
+    },
+    {
+      "id": "ch1_marker_18",
+      "kind": "gate",
+      "name": "AdrienneBlastDoor",
+      "position": [
+        0,
+        0,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        7,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_6"
+    },
+    {
+      "id": "ch1_marker_19",
+      "kind": "gate",
+      "name": "RoyalWingSecurityGate",
+      "position": [
+        0,
+        0,
+        -39
+      ],
+      "rotationY": 0,
+      "size": [
+        6,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_7"
+    },
+    {
+      "id": "ch1_marker_20",
+      "kind": "gate",
+      "name": "CaptureRouteGate",
+      "position": [
+        0,
+        0,
+        -55
+      ],
+      "rotationY": 0,
+      "size": [
+        8,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_8"
+    },
+    {
+      "id": "ch1_marker_21",
+      "kind": "gate",
+      "name": "LowerFloodgate",
+      "position": [
+        0,
+        0,
+        -75
+      ],
+      "rotationY": 0,
+      "size": [
+        7,
+        2.6,
+        0.5
+      ],
+      "wave": 0,
+      "tag": "stage_9"
+    },
+    {
+      "id": "ch1_marker_22",
+      "kind": "enemy_spawn",
+      "name": "Stage 01 — Banquet Breach",
+      "position": [
+        0,
+        0,
+        85
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 1,
+      "tag": "stage_1"
+    },
+    {
+      "id": "ch1_marker_23",
+      "kind": "enemy_spawn",
+      "name": "Stage 02 — Shutters Gallery",
+      "position": [
+        0,
+        0,
+        65
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 2,
+      "tag": "stage_2"
+    },
+    {
+      "id": "ch1_marker_24",
+      "kind": "enemy_spawn",
+      "name": "Stage 03 — West Colonnade",
+      "position": [
+        0,
+        0,
+        44
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 3,
+      "tag": "stage_3"
+    },
+    {
+      "id": "ch1_marker_25",
+      "kind": "enemy_spawn",
+      "name": "Stage 04 — Retainer Triage",
+      "position": [
+        0,
+        0,
+        26
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 4,
+      "tag": "stage_4"
+    },
+    {
+      "id": "ch1_marker_26",
+      "kind": "enemy_spawn",
+      "name": "Stage 05 — Spotter Courtyard",
+      "position": [
+        0,
+        0,
+        9
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 5,
+      "tag": "stage_5"
+    },
+    {
+      "id": "ch1_marker_27",
+      "kind": "enemy_spawn",
+      "name": "Stage 06 — Adrienne Stand",
+      "position": [
+        0,
+        0,
+        -9
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 6,
+      "tag": "stage_6"
+    },
+    {
+      "id": "ch1_marker_28",
+      "kind": "enemy_spawn",
+      "name": "Stage 07 — Royal Wing",
+      "position": [
+        0,
+        0,
+        -28
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 7,
+      "tag": "stage_7"
+    },
+    {
+      "id": "ch1_marker_29",
+      "kind": "enemy_spawn",
+      "name": "Stage 08 — Capture Room",
+      "position": [
+        0,
+        0,
+        -47
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 8,
+      "tag": "stage_8"
+    },
+    {
+      "id": "ch1_marker_30",
+      "kind": "enemy_spawn",
+      "name": "Stage 09 — Lower Passage",
+      "position": [
+        0,
+        0,
+        -65
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 9,
+      "tag": "stage_9"
+    },
+    {
+      "id": "ch1_marker_31",
+      "kind": "enemy_spawn",
+      "name": "Stage 10 — River Landing",
+      "position": [
+        0,
+        0,
+        -85
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "wave": 10,
+      "tag": "stage_10"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "ch1_col_1",
+      "name": "Banquet Arch Pillar W",
+      "position": [
+        -3,
+        0,
+        78
+      ],
+      "rotationY": 0,
+      "size": [
+        0.86,
+        3.5,
+        0.95
+      ]
+    },
+    {
+      "id": "ch1_col_2",
+      "name": "Banquet Arch Pillar E",
+      "position": [
+        3,
+        0,
+        78
+      ],
+      "rotationY": 0,
+      "size": [
+        0.86,
+        3.5,
+        0.95
+      ]
+    },
+    {
+      "id": "ch1_col_3",
+      "name": "Banquet Pillar W (81)",
+      "position": [
+        -7.7,
+        0,
+        81
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_4",
+      "name": "Banquet Pillar W (87)",
+      "position": [
+        -7.7,
+        0,
+        87
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_5",
+      "name": "Banquet Pillar W (93)",
+      "position": [
+        -7.7,
+        0,
+        93
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_6",
+      "name": "Banquet Pillar E (81)",
+      "position": [
+        7.7,
+        0,
+        81
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_7",
+      "name": "Banquet Pillar E (87)",
+      "position": [
+        7.7,
+        0,
+        87
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_8",
+      "name": "Banquet Pillar E (93)",
+      "position": [
+        7.7,
+        0,
+        93
+      ],
+      "rotationY": 0,
+      "size": [
+        0.98,
+        3.1,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_9",
+      "name": "Hall Service Threshold W",
+      "position": [
+        -8.1,
+        0,
+        77.5
+      ],
+      "rotationY": 0,
+      "size": [
+        11,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_10",
+      "name": "Hall Service Threshold E",
+      "position": [
+        8.1,
+        0,
+        77.5
+      ],
+      "rotationY": 0,
+      "size": [
+        11,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_11",
+      "name": "Gallery Plinth W (72)",
+      "position": [
+        -10,
+        0,
+        72
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_12",
+      "name": "Gallery Barrier W (73.5)",
+      "position": [
+        -7,
+        0,
+        73.5
+      ],
+      "rotationY": -0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_13",
+      "name": "Gallery Plinth E (72)",
+      "position": [
+        10,
+        0,
+        72
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_14",
+      "name": "Gallery Barrier E (73.5)",
+      "position": [
+        7,
+        0,
+        73.5
+      ],
+      "rotationY": 0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_15",
+      "name": "Gallery Plinth W (65)",
+      "position": [
+        -10,
+        0,
+        65
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_16",
+      "name": "Gallery Barrier W (66.5)",
+      "position": [
+        -7,
+        0,
+        66.5
+      ],
+      "rotationY": -0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_17",
+      "name": "Gallery Plinth E (65)",
+      "position": [
+        10,
+        0,
+        65
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_18",
+      "name": "Gallery Barrier E (66.5)",
+      "position": [
+        7,
+        0,
+        66.5
+      ],
+      "rotationY": 0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_19",
+      "name": "Gallery Plinth W (58)",
+      "position": [
+        -10,
+        0,
+        58
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_20",
+      "name": "Gallery Barrier W (59.5)",
+      "position": [
+        -7,
+        0,
+        59.5
+      ],
+      "rotationY": -0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_21",
+      "name": "Gallery Plinth E (58)",
+      "position": [
+        10,
+        0,
+        58
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        1.5,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_22",
+      "name": "Gallery Barrier E (59.5)",
+      "position": [
+        7,
+        0,
+        59.5
+      ],
+      "rotationY": 0.12,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_23",
+      "name": "Gallery Shutter Threshold W",
+      "position": [
+        -8.3,
+        0,
+        54
+      ],
+      "rotationY": 0,
+      "size": [
+        10.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_24",
+      "name": "Gallery Shutter Threshold E",
+      "position": [
+        8.3,
+        0,
+        54
+      ],
+      "rotationY": 0,
+      "size": [
+        10.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_25",
+      "name": "Colonnade Pillar W (51)",
+      "position": [
+        -9.1,
+        0.15,
+        51
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_26",
+      "name": "Colonnade Pillar E (51)",
+      "position": [
+        9.1,
+        0.15,
+        51
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_27",
+      "name": "Colonnade Pillar W (44)",
+      "position": [
+        -9.1,
+        0.15,
+        44
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_28",
+      "name": "Colonnade Pillar E (44)",
+      "position": [
+        9.1,
+        0.15,
+        44
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_29",
+      "name": "Colonnade Pillar W (37)",
+      "position": [
+        -9.1,
+        0.15,
+        37
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_30",
+      "name": "Colonnade Pillar E (37)",
+      "position": [
+        9.1,
+        0.15,
+        37
+      ],
+      "rotationY": 0,
+      "size": [
+        1.22,
+        3.1,
+        1.22
+      ]
+    },
+    {
+      "id": "ch1_col_31",
+      "name": "West Colonnade Threshold W",
+      "position": [
+        -8.8,
+        0,
+        33
+      ],
+      "rotationY": 0,
+      "size": [
+        9.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_32",
+      "name": "West Colonnade Threshold E",
+      "position": [
+        8.8,
+        0,
+        33
+      ],
+      "rotationY": 0,
+      "size": [
+        9.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_33",
+      "name": "Triage Cover E",
+      "position": [
+        6.8,
+        0,
+        23
+      ],
+      "rotationY": 0.18,
+      "size": [
+        3.2,
+        0.96,
+        1.4
+      ]
+    },
+    {
+      "id": "ch1_col_34",
+      "name": "Triage Marble Cover W",
+      "position": [
+        -4.5,
+        0,
+        20
+      ],
+      "rotationY": -0.3,
+      "size": [
+        2.5,
+        0.6,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_35",
+      "name": "Triage Route Threshold W",
+      "position": [
+        -9.05,
+        0,
+        17
+      ],
+      "rotationY": 0,
+      "size": [
+        9.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_36",
+      "name": "Triage Route Threshold E",
+      "position": [
+        9.05,
+        0,
+        17
+      ],
+      "rotationY": 0,
+      "size": [
+        9.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_37",
+      "name": "Courtyard Marble Cover W",
+      "position": [
+        -9.7,
+        0,
+        11.5
+      ],
+      "rotationY": -0.18,
+      "size": [
+        3.2,
+        0.84,
+        2.6
+      ]
+    },
+    {
+      "id": "ch1_col_38",
+      "name": "Courtyard Steel Cover W",
+      "position": [
+        -6.2,
+        0,
+        5
+      ],
+      "rotationY": 0.22,
+      "size": [
+        2.5,
+        0.7,
+        1.1
+      ]
+    },
+    {
+      "id": "ch1_col_39",
+      "name": "Courtyard Marble Cover E",
+      "position": [
+        9.7,
+        0,
+        11.5
+      ],
+      "rotationY": 0.18,
+      "size": [
+        3.2,
+        0.84,
+        2.6
+      ]
+    },
+    {
+      "id": "ch1_col_40",
+      "name": "Courtyard Steel Cover E",
+      "position": [
+        6.2,
+        0,
+        5
+      ],
+      "rotationY": -0.22,
+      "size": [
+        2.5,
+        0.7,
+        1.1
+      ]
+    },
+    {
+      "id": "ch1_col_41",
+      "name": "Targeting Relay Base",
+      "position": [
+        7.6,
+        0,
+        9.5
+      ],
+      "rotationY": 0,
+      "size": [
+        2.8,
+        0.34,
+        2.5
+      ]
+    },
+    {
+      "id": "ch1_col_42",
+      "name": "Targeting Relay Mast W",
+      "position": [
+        6.84,
+        0.65,
+        9.5
+      ],
+      "rotationY": 0,
+      "size": [
+        0.45,
+        2.9,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_43",
+      "name": "Targeting Relay Mast E",
+      "position": [
+        8.36,
+        0.65,
+        9.5
+      ],
+      "rotationY": 0,
+      "size": [
+        0.45,
+        2.9,
+        0.98
+      ]
+    },
+    {
+      "id": "ch1_col_44",
+      "name": "Courtyard Blast Threshold W",
+      "position": [
+        -8.5,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "size": [
+        10.2,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_45",
+      "name": "Courtyard Blast Threshold E",
+      "position": [
+        8.5,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "size": [
+        10.2,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_46",
+      "name": "Blast Frame Pier W",
+      "position": [
+        -4,
+        0,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        0.92,
+        4.18,
+        1.35
+      ]
+    },
+    {
+      "id": "ch1_col_47",
+      "name": "Blast Frame Pier E",
+      "position": [
+        4,
+        0,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        0.92,
+        4.18,
+        1.35
+      ]
+    },
+    {
+      "id": "ch1_col_48",
+      "name": "Blast Frame Lintel",
+      "position": [
+        0,
+        3,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        8.2,
+        0.72,
+        1.55
+      ]
+    },
+    {
+      "id": "ch1_col_49",
+      "name": "Adrienne Side Bulwark W",
+      "position": [
+        -8,
+        0,
+        -9
+      ],
+      "rotationY": 0,
+      "size": [
+        3,
+        1.76,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_50",
+      "name": "Adrienne Angled Cover W",
+      "position": [
+        -4.7,
+        0,
+        -14
+      ],
+      "rotationY": -0.26,
+      "size": [
+        2.8,
+        0.96,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_51",
+      "name": "Adrienne Side Bulwark E",
+      "position": [
+        8,
+        0,
+        -9
+      ],
+      "rotationY": 0,
+      "size": [
+        3,
+        1.76,
+        1
+      ]
+    },
+    {
+      "id": "ch1_col_52",
+      "name": "Adrienne Angled Cover E",
+      "position": [
+        4.7,
+        0,
+        -14
+      ],
+      "rotationY": 0.26,
+      "size": [
+        2.8,
+        0.96,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_53",
+      "name": "Adrienne Blast Threshold W",
+      "position": [
+        -8.55,
+        0,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        10.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_54",
+      "name": "Adrienne Blast Threshold E",
+      "position": [
+        8.55,
+        0,
+        -17
+      ],
+      "rotationY": 0,
+      "size": [
+        10.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_55",
+      "name": "Royal Wing Arch Pillar W",
+      "position": [
+        -3,
+        0,
+        -39
+      ],
+      "rotationY": 0,
+      "size": [
+        0.654,
+        2.66,
+        0.722
+      ]
+    },
+    {
+      "id": "ch1_col_56",
+      "name": "Royal Wing Arch Pillar E",
+      "position": [
+        3,
+        0,
+        -39
+      ],
+      "rotationY": 0,
+      "size": [
+        0.654,
+        2.66,
+        0.722
+      ]
+    },
+    {
+      "id": "ch1_col_57",
+      "name": "Royal Wing Bulkhead N W",
+      "position": [
+        -10.7,
+        0,
+        -24
+      ],
+      "rotationY": 0,
+      "size": [
+        0.5,
+        1.6,
+        6
+      ]
+    },
+    {
+      "id": "ch1_col_58",
+      "name": "Royal Wing Bulkhead S W",
+      "position": [
+        -10.7,
+        0,
+        -33
+      ],
+      "rotationY": 0,
+      "size": [
+        0.5,
+        1.6,
+        6
+      ]
+    },
+    {
+      "id": "ch1_col_59",
+      "name": "Royal Wing Bulkhead N E",
+      "position": [
+        10.7,
+        0,
+        -24
+      ],
+      "rotationY": 0,
+      "size": [
+        0.5,
+        1.6,
+        6
+      ]
+    },
+    {
+      "id": "ch1_col_60",
+      "name": "Royal Wing Bulkhead S E",
+      "position": [
+        10.7,
+        0,
+        -33
+      ],
+      "rotationY": 0,
+      "size": [
+        0.5,
+        1.6,
+        6
+      ]
+    },
+    {
+      "id": "ch1_col_61",
+      "name": "Royal Wing Security Threshold W",
+      "position": [
+        -8.3,
+        0,
+        -39
+      ],
+      "rotationY": 0,
+      "size": [
+        10.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_62",
+      "name": "Royal Wing Security Threshold E",
+      "position": [
+        8.3,
+        0,
+        -39
+      ],
+      "rotationY": 0,
+      "size": [
+        10.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_63",
+      "name": "Capture Room Wall W",
+      "position": [
+        -7.7,
+        0,
+        -47
+      ],
+      "rotationY": 0,
+      "size": [
+        0.7,
+        2.4,
+        12
+      ]
+    },
+    {
+      "id": "ch1_col_64",
+      "name": "Capture Room Plinth W",
+      "position": [
+        -7.1,
+        0,
+        -45
+      ],
+      "rotationY": 0,
+      "size": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "ch1_col_65",
+      "name": "Capture Room Wall E",
+      "position": [
+        7.7,
+        0,
+        -47
+      ],
+      "rotationY": 0,
+      "size": [
+        0.7,
+        2.4,
+        12
+      ]
+    },
+    {
+      "id": "ch1_col_66",
+      "name": "Capture Room Plinth E",
+      "position": [
+        7.1,
+        0,
+        -45
+      ],
+      "rotationY": 0,
+      "size": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "ch1_col_67",
+      "name": "Capture Route Threshold W",
+      "position": [
+        -8.8,
+        0,
+        -55
+      ],
+      "rotationY": 0,
+      "size": [
+        9.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_68",
+      "name": "Capture Route Threshold E",
+      "position": [
+        8.8,
+        0,
+        -55
+      ],
+      "rotationY": 0,
+      "size": [
+        9.6,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_69",
+      "name": "Lower Passage Wall W",
+      "position": [
+        -7.6,
+        0,
+        -65
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        2,
+        20
+      ]
+    },
+    {
+      "id": "ch1_col_70",
+      "name": "Lower Passage Wall E",
+      "position": [
+        7.6,
+        0,
+        -65
+      ],
+      "rotationY": 0,
+      "size": [
+        0.55,
+        2,
+        20
+      ]
+    },
+    {
+      "id": "ch1_col_71",
+      "name": "Lower Passage Cover",
+      "position": [
+        3.4,
+        0,
+        -61
+      ],
+      "rotationY": 0.22,
+      "size": [
+        2.4,
+        0.9,
+        1.2
+      ]
+    },
+    {
+      "id": "ch1_col_72",
+      "name": "Lower Floodgate Threshold W",
+      "position": [
+        -8.55,
+        0,
+        -75
+      ],
+      "rotationY": 0,
+      "size": [
+        10.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_73",
+      "name": "Lower Floodgate Threshold E",
+      "position": [
+        8.55,
+        0,
+        -75
+      ],
+      "rotationY": 0,
+      "size": [
+        10.1,
+        1.44,
+        0.6
+      ]
+    },
+    {
+      "id": "ch1_col_74",
+      "name": "River Landing Cover W",
+      "position": [
+        -7.2,
+        0,
+        -85
+      ],
+      "rotationY": 0,
+      "size": [
+        2.2,
+        0.88,
+        1.5
+      ]
+    },
+    {
+      "id": "ch1_col_75",
+      "name": "River Landing Parapet W",
+      "position": [
+        -6,
+        0,
+        -94
+      ],
+      "rotationY": 0,
+      "size": [
+        7.5,
+        0.92,
+        0.65
+      ]
+    },
+    {
+      "id": "ch1_col_76",
+      "name": "River Landing Cover E",
+      "position": [
+        7.2,
+        0,
+        -85
+      ],
+      "rotationY": 0,
+      "size": [
+        2.2,
+        0.88,
+        1.5
+      ]
+    },
+    {
+      "id": "ch1_col_77",
+      "name": "River Landing Parapet E",
+      "position": [
+        6,
+        0,
+        -94
+      ],
+      "rotationY": 0,
+      "size": [
+        7.5,
+        0.92,
+        0.65
+      ]
+    }
+  ]
+}

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Uprising — Palace of Versailles 3D Asset Pack Showcase & QA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0b0a0d;
+      color: #eee8dc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden;
+    }
+    #viewport { position: relative; width: 100vw; height: 100vh; }
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      width: 344px;
+      max-height: calc(100vh - 20px);
+      overflow-y: auto;
+      background: rgba(16, 13, 18, 0.90);
+      border: 1px solid #4d3d26;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11px;
+    }
+    h1 { font-size: 12px; color: #e2b857; letter-spacing: 0.06em; }
+    h2 {
+      font-size: 10.5px;
+      color: #b89858;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2c2520;
+      padding-bottom: 3px;
+      margin-top: 2px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    button {
+      background: #1c1820;
+      color: #eae4d6;
+      border: 1px solid #44392c;
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 10.5px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    button:hover { border-color: #38d9ff; }
+    button.active { background: #3b2a14; border-color: #e2b857; color: #fff5d6; }
+    button.mode-btn { text-align: center; font-weight: 600; }
+    button.cyan-active { background: #12313b; border-color: #28d6f0; color: #dffaff; }
+    #stats {
+      background: #0a090c;
+      border: 1px solid #2b2420;
+      border-radius: 4px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      color: #c2bab0;
+      font-size: 10.5px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/build/three.module.js",
+      "three/addons/": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="viewport">
+  <div id="hud">
+    <h1>VERSAILLES STAGE PACK // HOUSE BORMES</h1>
+    <div class="row">
+      <button id="btn-mode-diorama" class="mode-btn active" style="flex:1;">Palace Diorama</button>
+      <button id="btn-mode-catalog" class="mode-btn" style="flex:1;">Asset Turntable</button>
+    </div>
+
+    <div id="diorama-controls">
+      <h2>DIORAMA CAMERA PRESETS</h2>
+      <div class="row" id="cam-presets" style="margin-top:5px;">
+        <button data-preset="gameplay" class="active">Gameplay (-54°)</button>
+        <button data-preset="hall">Grand Hall Hero</button>
+        <button data-preset="throne">Throne Close</button>
+        <button data-preset="fountain">Garden Fountain</button>
+        <button data-preset="chandelier">Chandelier Vault</button>
+      </div>
+    </div>
+
+    <div>
+      <h2>21 MODULAR GLB ASSETS (CLICK FOR TURNTABLE)</h2>
+      <div class="catalog-grid" id="catalog-buttons" style="margin-top:5px;"></div>
+    </div>
+
+    <div class="row">
+      <button id="btn-doors" style="border-color:#e2b857;color:#ffe9ad;">Open Doors / Gates</button>
+      <button id="btn-scale" class="cyan-active">1.8m Scale Ref: ON</button>
+      <button id="btn-rotate">Auto-Rotate</button>
+      <button id="btn-wire">Wireframe</button>
+    </div>
+
+    <div id="stats">Loading 21 Versailles GLB assets...</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const ASSET_LIST = [
+  { key: 'wall', label: '01 Mirror Arcade Wall', file: 'versailles_mirror_arcade_wall.glb' },
+  { key: 'column', label: '02 Fluted Column', file: 'versailles_fluted_column.glb' },
+  { key: 'floor', label: '03 Parquet Floor Tile', file: 'versailles_parquet_floor_tile.glb' },
+  { key: 'balustrade', label: '04 Gilded Balustrade', file: 'versailles_gilded_balustrade.glb' },
+  { key: 'chandelier', label: '05 Crystal Chandelier', file: 'versailles_crystal_chandelier.glb' },
+  { key: 'throne', label: '06 Sun-King Throne Dais', file: 'versailles_sun_king_throne_dais.glb' },
+  { key: 'fountain', label: '07 Grand Fountain Basin', file: 'versailles_grand_fountain_basin.glb' },
+  { key: 'barricade', label: '08 Solar Shield Barricade', file: 'versailles_solar_shield_barricade.glb' },
+  { key: 'pylon', label: '09 Helion Candelabra', file: 'versailles_helion_candelabra_pylon.glb' },
+  { key: 'urn', label: '10 Royal Urn Plinth', file: 'versailles_royal_urn_plinth.glb' },
+  { key: 'topiary', label: '11 Topiary Planter', file: 'versailles_topiary_planter.glb' },
+  { key: 'banner', label: '12 Velvet Banner Stand', file: 'versailles_velvet_banner_stand.glb' },
+  { key: 'door', label: '13 Royal Double Door', file: 'versailles_royal_double_door.glb' },
+  { key: 'window', label: '14 Arched French Window', file: 'versailles_arched_french_window.glb' },
+  { key: 'balcony', label: '15 Balcony Tall Window', file: 'versailles_balcony_tall_window.glb' },
+  { key: 'gate', label: '16 Armored Gate Door', file: 'versailles_armored_gate_door.glb' },
+  { key: 'orangeTree', label: '17 Orangerie Orange Tree', file: 'versailles_orangerie_tree.glb' },
+  { key: 'hedgeWall', label: '18 Trimmed Hedge Wall', file: 'versailles_trimmed_hedge_wall.glb' },
+  { key: 'fernUrn', label: '19 Royal Fern Urn', file: 'versailles_royal_fern_urn.glb' },
+  { key: 'roseTrellis', label: '20 Rose Trellis Arch', file: 'versailles_rose_trellis_arch.glb' },
+  { key: 'spiralCypress', label: '21 Spiral Cypress', file: 'versailles_spiral_cypress_planter.glb' },
+];
+
+const DIORAMA_PRESETS = {
+  gameplay: { pos: [0.0, 12.6, 9.8], target: [0.0, 0.7, -0.4] },
+  hall: { pos: [-5.8, 3.8, 10.6], target: [0.0, 2.0, -2.4] },
+  throne: { pos: [2.4, 2.4, -1.6], target: [0.0, 1.6, -6.2] },
+  fountain: { pos: [4.6, 2.5, 8.8], target: [0.0, 1.1, 4.2] },
+  chandelier: { pos: [2.8, 3.3, 4.6], target: [0.0, 4.5, -1.0] },
+};
+
+const container = document.getElementById('viewport');
+const statsEl = document.getElementById('stats');
+const catalogGrid = document.getElementById('catalog-buttons');
+const btnModeDiorama = document.getElementById('btn-mode-diorama');
+const btnModeCatalog = document.getElementById('btn-mode-catalog');
+const btnDoors = document.getElementById('btn-doors');
+const btnScale = document.getElementById('btn-scale');
+const btnRotate = document.getElementById('btn-rotate');
+const btnWire = document.getElementById('btn-wire');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0a0e);
+scene.fog = new THREE.FogExp2(0x100e14, 0.016);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.08, 120);
+camera.position.set(...DIORAMA_PRESETS.gameplay.pos);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...DIORAMA_PRESETS.gameplay.target);
+controls.enableDamping = true;
+controls.update();
+
+// Golden-Hour Baroque Lighting + Cool Solterre Rim Fill
+scene.add(new THREE.AmbientLight(0x3a3240, 0.95));
+scene.add(new THREE.HemisphereLight(0xffebc8, 0x1e202c, 0.85));
+
+const sunLight = new THREE.DirectionalLight(0xffe6bd, 1.85);
+sunLight.position.set(11, 16, 9);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -12;
+sunLight.shadow.camera.right = 12;
+sunLight.shadow.camera.top = 12;
+sunLight.shadow.camera.bottom = -12;
+scene.add(sunLight);
+
+const coolFill = new THREE.DirectionalLight(0x7cc8ff, 0.65);
+coolFill.position.set(-10, 8, -10);
+scene.add(coolFill);
+
+const dioramaGroup = new THREE.Group();
+const turntableGroup = new THREE.Group();
+turntableGroup.visible = false;
+scene.add(dioramaGroup, turntableGroup);
+
+const loadedAssets = new Map();
+const scaleRefs = { diorama: new THREE.Group(), turntable: new THREE.Group() };
+let belleProto = null;
+let mode = 'diorama';
+let activeAssetKey = 'chandelier';
+let showScale = true;
+let doorsOpen = false;
+let doorAnimT = 0;
+let autoRotate = false;
+let wireframe = false;
+let totalDioramaTris = 0;
+const animatedPortals = [];
+
+function countGeoStats(root) {
+  let tris = 0;
+  let meshes = 0;
+  const mats = new Set();
+  const box = new THREE.Box3().setFromObject(root);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    meshes++;
+    mats.add(o.material?.name || 'mat');
+    tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+  });
+  return {
+    tris: Math.round(tris),
+    meshes,
+    materials: mats.size,
+    size: size.toArray().map((v) => v.toFixed(2)),
+    minY: box.min.y.toFixed(3),
+    maxY: box.max.y.toFixed(3),
+  };
+}
+
+function makeScaleSilhouette() {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0x38d9ff, emissive: 0x0c4a5c, roughness: 0.4, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.04, 6, 12), m);
+  body.position.y = 0.72;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), m);
+  head.position.y = 1.64;
+  g.add(body, head);
+  return g;
+}
+
+function cloneAsset(key, pos = [0, 0, 0], rotY = 0) {
+  const rec = loadedAssets.get(key);
+  const inst = rec.scene.clone(true);
+  inst.position.set(...pos);
+  inst.rotation.y = rotY;
+  return inst;
+}
+
+function registerAnimatedPortals(root) {
+  const leafL = root.getObjectByName('DoorLeafLeft') || null;
+  const leafR = root.getObjectByName('DoorLeafRight') || null;
+  const gateL = root.getObjectByName('GateLeafLeft') || null;
+  const gateR = root.getObjectByName('GateLeafRight') || null;
+  if (leafL || leafR || gateL || gateR) {
+    animatedPortals.push({ leafL, leafR, gateL, gateR });
+  }
+}
+
+function buildDiorama() {
+  dioramaGroup.clear();
+  scaleRefs.diorama.clear();
+  animatedPortals.length = 0;
+
+  // 4x4 Floor Tiles (16m x 16m, x in [-6,-2,2,6], z in [-6,-2,2,6])
+  for (let gx = -6; gx <= 6; gx += 4) {
+    for (let gz = -6; gz <= 6; gz += 4) {
+      dioramaGroup.add(cloneAsset('floor', [gx, 0, gz]));
+    }
+  }
+
+  // Galerie des Glaces Contrast: West Mirror Arcade vs East Sunlit French & Balcony Windows
+  for (let gz = -6; gz <= 6; gz += 4) {
+    dioramaGroup.add(cloneAsset('wall', [-8.35, 0, gz], Math.PI / 2));
+    const eastInst = cloneAsset(gz === -2 ? 'balcony' : 'window', [8.35, 0, gz], -Math.PI / 2);
+    dioramaGroup.add(eastInst);
+  }
+  for (let gz = -8; gz <= 8; gz += 4) {
+    dioramaGroup.add(cloneAsset('column', [-7.75, 0, gz]));
+    dioramaGroup.add(cloneAsset('column', [7.75, 0, gz]));
+  }
+
+  // North Wall: Armored Gate (W) + Twin Mirror Bays + Royal Double Door (E) flanking Throne Dais
+  const northGate = cloneAsset('gate', [-6, 0, -8.35], 0);
+  dioramaGroup.add(northGate);
+  registerAnimatedPortals(northGate);
+  dioramaGroup.add(cloneAsset('wall', [-2, 0, -8.35], 0));
+  dioramaGroup.add(cloneAsset('wall', [2, 0, -8.35], 0));
+  const northDoor = cloneAsset('door', [6, 0, -8.35], 0);
+  dioramaGroup.add(northDoor);
+  registerAnimatedPortals(northDoor);
+  dioramaGroup.add(cloneAsset('throne', [0, 0, -6.2]));
+  for (const sx of [-3.1, 3.1]) {
+    dioramaGroup.add(cloneAsset('banner', [sx, 0, -6.6]));
+  }
+  for (const sx of [-4.4, 4.4]) {
+    dioramaGroup.add(cloneAsset('pylon', [sx, 0, -5.6]));
+  }
+
+  // Overhead Crystal Chandeliers + Warm Point Lights
+  for (const cz of [-3.0, 3.2]) {
+    dioramaGroup.add(cloneAsset('chandelier', [0, 3.65, cz]));
+    const pt = new THREE.PointLight(0xffcf82, 16, 15, 1.5);
+    pt.position.set(0, 4.6, cz);
+    dioramaGroup.add(pt);
+  }
+
+  // South Court: Fountain, Balustrades, Urns, Topiaries & Lush Garden Botanicals
+  dioramaGroup.add(cloneAsset('fountain', [0, 0, 4.2]));
+  for (const bx of [-4.8, 4.8]) {
+    dioramaGroup.add(cloneAsset('balustrade', [bx, 0, 7.8]));
+    dioramaGroup.add(cloneAsset('hedgeWall', [bx, 0, 8.65]));
+  }
+  for (const ux of [-2.4, 2.4]) {
+    dioramaGroup.add(cloneAsset('urn', [ux, 0, 7.2]));
+  }
+  for (const sx of [-2.95, 2.95]) {
+    dioramaGroup.add(cloneAsset('spiralCypress', [sx, 0, 5.95]));
+  }
+  for (const rx of [-5.2, 5.2]) {
+    dioramaGroup.add(cloneAsset('roseTrellis', [rx, 0, 4.2], rx < 0 ? Math.PI / 2 : -Math.PI / 2));
+  }
+  for (const tx of [-5.9, 5.9]) {
+    dioramaGroup.add(cloneAsset('topiary', [tx, 0, 5.9]));
+    dioramaGroup.add(cloneAsset('topiary', [tx, 0, -2.2]));
+    dioramaGroup.add(cloneAsset('orangeTree', [tx * 1.05, 0, -4.0]));
+    dioramaGroup.add(cloneAsset('orangeTree', [tx * 1.05, 0, 0.2]));
+  }
+  for (const fx of [-2.65, 2.65]) {
+    dioramaGroup.add(cloneAsset('fernUrn', [fx, 0, -4.55]));
+  }
+
+  // Combat Cover Ring: Solar Shield Barricades
+  dioramaGroup.add(cloneAsset('barricade', [-3.4, 0, -0.8], 0.18));
+  dioramaGroup.add(cloneAsset('barricade', [3.4, 0, -0.8], -0.18));
+  dioramaGroup.add(cloneAsset('barricade', [-4.2, 0, 2.2], 0.45));
+  dioramaGroup.add(cloneAsset('barricade', [4.2, 0, 2.2], -0.45));
+
+  // Scale reference in center hall
+  const charRef = belleProto ? belleProto.clone(true) : makeScaleSilhouette();
+  charRef.position.set(0, 0, 0.2);
+  scaleRefs.diorama.add(charRef);
+  scaleRefs.diorama.visible = showScale;
+  dioramaGroup.add(scaleRefs.diorama);
+
+  totalDioramaTris = countGeoStats(dioramaGroup).tris;
+}
+
+// Solo Turntable Plinth
+const plinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.2, 3.4, 0.16, 36),
+  new THREE.MeshStandardMaterial({ color: 0x1a171c, metalness: 0.4, roughness: 0.55 })
+);
+plinth.position.y = -0.08;
+plinth.receiveShadow = true;
+turntableGroup.add(plinth);
+const soloHolder = new THREE.Group();
+turntableGroup.add(soloHolder, scaleRefs.turntable);
+
+function showCatalogAsset(key) {
+  activeAssetKey = key;
+  setMode('catalog');
+  soloHolder.clear();
+  scaleRefs.turntable.clear();
+
+  const rec = loadedAssets.get(key);
+  if (!rec) return;
+  const inst = rec.scene.clone(true);
+  const box = new THREE.Box3().setFromObject(inst);
+  if (key === 'floor') {
+    inst.position.y = -box.min.y;
+  } else {
+    inst.position.y = -box.min.y;
+  }
+  soloHolder.add(inst);
+  registerAnimatedPortals(inst);
+
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const maxDim = Math.max(size.x, size.y, size.z, 1.5);
+
+  const refX = Math.max(1.2, size.x * 0.5 + 0.85);
+  const sil = belleProto ? belleProto.clone(true) : makeScaleSilhouette();
+  sil.position.set(refX, 0, 0);
+  scaleRefs.turntable.add(sil);
+  scaleRefs.turntable.visible = showScale;
+
+  camera.position.set(maxDim * 1.15, size.y * 0.68 + 0.65, maxDim * 1.55);
+  controls.target.set(0, size.y * 0.48, 0);
+  controls.update();
+
+  document.querySelectorAll('#catalog-buttons button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.key === key);
+  });
+  updateStats();
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  dioramaGroup.visible = mode === 'diorama';
+  turntableGroup.visible = mode === 'catalog';
+  btnModeDiorama.classList.toggle('active', mode === 'diorama');
+  btnModeCatalog.classList.toggle('active', mode === 'catalog');
+  document.getElementById('diorama-controls').style.display = mode === 'diorama' ? 'block' : 'none';
+  if (mode === 'diorama') {
+    document.querySelectorAll('#catalog-buttons button').forEach((b) => b.classList.remove('active'));
+  }
+  updateStats();
+}
+
+function setDioramaPreset(name) {
+  const p = DIORAMA_PRESETS[name];
+  if (!p) return;
+  setMode('diorama');
+  camera.position.set(...p.pos);
+  controls.target.set(...p.target);
+  controls.update();
+  document.querySelectorAll('#cam-presets button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === name);
+  });
+}
+
+function updateStats() {
+  if (loadedAssets.size < ASSET_LIST.length) return;
+  if (mode === 'diorama') {
+    statsEl.textContent = [
+      `Mode: HALL OF MIRRORS DIORAMA (21/21 GLBs)`,
+      `Assembled Tris: ${totalDioramaTris.toLocaleString()}`,
+      `Doors / Gates: ${doorsOpen ? 'OPEN' : 'CLOSED'} | Scale Ref: ${showScale ? 'ON (1.8m)' : 'OFF'}`,
+      `Theme: Solterre / House Bormes Cyber-Baroque`,
+    ].join('\n');
+  } else {
+    const rec = loadedAssets.get(activeAssetKey);
+    const meta = ASSET_LIST.find((a) => a.key === activeAssetKey);
+    const s = rec.stats;
+    statsEl.textContent = [
+      `Asset: ${meta.label}`,
+      `File: ${meta.file}`,
+      `Tris: ${s.tris} | Meshes: ${s.meshes} | Mats: ${s.materials}`,
+      `Size (WxHxD): ${s.size[0]} x ${s.size[1]} x ${s.size[2]} m`,
+      `Y Span: ${s.minY}m .. ${s.maxY}m`,
+    ].join('\n');
+  }
+}
+
+for (const item of ASSET_LIST) {
+  const btn = document.createElement('button');
+  btn.textContent = item.label;
+  btn.dataset.key = item.key;
+  btn.addEventListener('click', () => showCatalogAsset(item.key));
+  catalogGrid.appendChild(btn);
+}
+
+btnModeDiorama.addEventListener('click', () => setDioramaPreset('gameplay'));
+btnModeCatalog.addEventListener('click', () => showCatalogAsset(activeAssetKey));
+document.getElementById('cam-presets').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-preset]');
+  if (btn) setDioramaPreset(btn.dataset.preset);
+});
+
+btnDoors.addEventListener('click', () => {
+  doorsOpen = !doorsOpen;
+  btnDoors.textContent = doorsOpen ? 'Close Doors / Gates' : 'Open Doors / Gates';
+  btnDoors.classList.toggle('active', doorsOpen);
+  updateStats();
+});
+
+btnScale.addEventListener('click', () => {
+  showScale = !showScale;
+  btnScale.textContent = `1.8m Scale Ref: ${showScale ? 'ON' : 'OFF'}`;
+  btnScale.classList.toggle('cyan-active', showScale);
+  scaleRefs.diorama.visible = showScale;
+  scaleRefs.turntable.visible = showScale;
+  updateStats();
+});
+
+btnRotate.addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  btnRotate.classList.toggle('active', autoRotate);
+});
+
+btnWire.addEventListener('click', () => {
+  wireframe = !wireframe;
+  btnWire.classList.toggle('active', wireframe);
+  scene.traverse((o) => {
+    if (o.isMesh && o.material) o.material.wireframe = wireframe;
+  });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+async function init() {
+  const loader = new GLTFLoader();
+  await Promise.all(
+    ASSET_LIST.map(async (item) => {
+      const gltf = await loader.loadAsync(`/src/levels/versailles/assets/${item.file}`);
+      gltf.scene.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      loadedAssets.set(item.key, {
+        scene: gltf.scene,
+        stats: countGeoStats(gltf.scene),
+      });
+    })
+  );
+
+  try {
+    const belleGltf = await loader.loadAsync('/src/entities/player/models/belle.glb');
+    belleProto = belleGltf.scene;
+    belleProto.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+  } catch {
+    belleProto = null;
+  }
+
+  buildDiorama();
+  setDioramaPreset('gameplay');
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const targetDoor = doorsOpen ? 1 : 0;
+  doorAnimT += (targetDoor - doorAnimT) * Math.min(1, dt * 6.5);
+  const ease = 1 - Math.pow(1 - doorAnimT, 3);
+  const t = doorsOpen ? ease : doorAnimT;
+  const swing = THREE.MathUtils.degToRad(105) * t;
+  const slide = THREE.MathUtils.lerp(0.635, 1.82, t);
+  for (const p of animatedPortals) {
+    if (p.leafL) p.leafL.rotation.y = -swing;
+    if (p.leafR) p.leafR.rotation.y = swing;
+    if (p.gateL) p.gateL.position.x = -slide;
+    if (p.gateR) p.gateR.position.x = slide;
+  }
+
+  if (autoRotate && mode === 'catalog') {
+    soloHolder.rotation.y += 0.008;
+  } else if (mode === 'diorama') {
+    soloHolder.rotation.y = 0;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+init().catch((err) => {
+  statsEl.textContent = `ERROR: ${err.message}`;
+  console.error(err);
+});
+animate();
+</script>
+</body>
+</html>

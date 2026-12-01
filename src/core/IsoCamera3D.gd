@@ -212,7 +212,12 @@ func play_defeat_cutscene(_knock_dir: Vector3) -> void:
 	is_outro_active = true
 	_defeat_track_pos = target.global_position
 	_defeat_track_skel = target.find_child("*Skeleton3D*", true, false) as Skeleton3D
-	_defeat_track_bone_idx = _defeat_track_skel.find_bone("腰") if _defeat_track_skel else -1
+	if _defeat_track_skel:
+		_defeat_track_bone_idx = _defeat_track_skel.find_bone("Hips")
+		if _defeat_track_bone_idx == -1:
+			_defeat_track_bone_idx = _defeat_track_skel.find_bone("腰")
+	else:
+		_defeat_track_bone_idx = -1
 	
 	# Dramatic low-angle zoom down onto the ragdolled character
 	var defeat_offset := Vector3(0.95, 1.75, 2.25)

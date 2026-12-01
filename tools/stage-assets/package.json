@@ -6,7 +6,9 @@
   "scripts": {
     "generate:cistern": "node generate_cistern_dressing.mjs",
     "generate:elevator": "node generate_sanctum_elevator.mjs",
-    "generate:river-road": "node generate_river_road_kit.mjs"
+    "generate:river-road": "node generate_river_road_kit.mjs",
+    "generate:versailles": "node generate_versailles_kit.mjs",
+    "designer": "node ../stage-designer/server.mjs"
   },
   "dependencies": {
     "@gltf-transform/cli": "4.5.1",

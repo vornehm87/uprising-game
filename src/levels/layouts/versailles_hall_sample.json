@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "name": "versailles_hall_sample",
+  "arena": {
+    "width": 32,
+    "depth": 40,
+    "floorY": 0,
+    "floorStyle": "parquet",
+    "wallHeight": 5,
+    "autoPerimeterWalls": true
+  },
+  "props": [
+    {
+      "id": "prop_fountain_center",
+      "asset": "res://src/levels/versailles/assets/versailles_grand_fountain_basin.glb",
+      "name": "Grand Fountain Basin",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_chandelier_main",
+      "asset": "res://src/levels/versailles/assets/versailles_crystal_chandelier.glb",
+      "name": "Crystal Chandelier",
+      "position": [
+        0,
+        5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "none"
+    },
+    {
+      "id": "prop_mirror_w1",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade West 1",
+      "position": [
+        -14.5,
+        0,
+        -10
+      ],
+      "rotation": [
+        0,
+        1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_mirror_w2",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade West 2",
+      "position": [
+        -14.5,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_mirror_w3",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade West 3",
+      "position": [
+        -14.5,
+        0,
+        10
+      ],
+      "rotation": [
+        0,
+        1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_mirror_e1",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade East 1",
+      "position": [
+        14.5,
+        0,
+        -10
+      ],
+      "rotation": [
+        0,
+        -1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_mirror_e2",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade East 2",
+      "position": [
+        14.5,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        -1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_mirror_e3",
+      "asset": "res://src/levels/versailles/assets/versailles_mirror_arcade_wall.glb",
+      "name": "Mirror Arcade East 3",
+      "position": [
+        14.5,
+        0,
+        10
+      ],
+      "rotation": [
+        0,
+        -1.571,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_col_nw",
+      "asset": "res://src/levels/versailles/assets/versailles_fluted_column.glb",
+      "name": "Fluted Column NW",
+      "position": [
+        -8,
+        0,
+        -9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_col_ne",
+      "asset": "res://src/levels/versailles/assets/versailles_fluted_column.glb",
+      "name": "Fluted Column NE",
+      "position": [
+        8,
+        0,
+        -9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_col_sw",
+      "asset": "res://src/levels/versailles/assets/versailles_fluted_column.glb",
+      "name": "Fluted Column SW",
+      "position": [
+        -8,
+        0,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_col_se",
+      "asset": "res://src/levels/versailles/assets/versailles_fluted_column.glb",
+      "name": "Fluted Column SE",
+      "position": [
+        8,
+        0,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_topiary_sw",
+      "asset": "res://src/levels/versailles/assets/versailles_topiary_planter.glb",
+      "name": "Topiary Planter SW",
+      "position": [
+        -11,
+        0,
+        14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_topiary_se",
+      "asset": "res://src/levels/versailles/assets/versailles_topiary_planter.glb",
+      "name": "Topiary Planter SE",
+      "position": [
+        11,
+        0,
+        14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    },
+    {
+      "id": "prop_f6354t_a32x",
+      "asset": "res://src/levels/versailles/assets/versailles_royal_double_door.glb",
+      "name": "Royal Double Door",
+      "position": [
+        0,
+        0,
+        -20
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "collider": "auto_box"
+    }
+  ],
+  "markers": [
+    {
+      "id": "marker_player_start",
+      "kind": "player_spawn",
+      "name": "Player Spawn",
+      "position": [
+        0,
+        0,
+        15
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 0,
+      "tag": "start"
+    },
+    {
+      "id": "marker_enemy_w1_a",
+      "kind": "enemy_spawn",
+      "name": "Enemy Spawn W1 West",
+      "position": [
+        -5,
+        0,
+        5
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 1,
+      "tag": "wave_1"
+    },
+    {
+      "id": "marker_enemy_w1_b",
+      "kind": "enemy_spawn",
+      "name": "Enemy Spawn W1 East",
+      "position": [
+        5,
+        0,
+        5
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 1,
+      "tag": "wave_1"
+    },
+    {
+      "id": "marker_enemy_w2_a",
+      "kind": "enemy_spawn",
+      "name": "Enemy Spawn W2 West",
+      "position": [
+        -7,
+        0,
+        -6
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 2,
+      "tag": "wave_2"
+    },
+    {
+      "id": "marker_enemy_w2_b",
+      "kind": "enemy_spawn",
+      "name": "Enemy Spawn W2 East",
+      "position": [
+        7,
+        0,
+        -6
+      ],
+      "rotationY": 0,
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "wave": 2,
+      "tag": "wave_2"
+    },
+    {
+      "id": "marker_boss_throne",
+      "kind": "boss_spawn",
+      "name": "Boss Spawn Throne",
+      "position": [
+        0,
+        0,
+        -10
+      ],
+      "rotationY": 0,
+      "size": [
+        2,
+        2.5,
+        2
+      ],
+      "wave": 3,
+      "tag": "boss"
+    },
+    {
+      "id": "marker_north_gate",
+      "kind": "gate",
+      "name": "North Sanctum Gate",
+      "position": [
+        0,
+        0,
+        -20
+      ],
+      "rotationY": 0,
+      "size": [
+        6,
+        4,
+        0.8
+      ],
+      "wave": 0,
+      "tag": "north_gate"
+    }
+  ],
+  "colliders": []
+}

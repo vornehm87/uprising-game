@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uprising: The Blood Sacrament — Stage Designer</title>
+  <link rel="stylesheet" href="/tools/stage-designer/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/build/three.module.js",
+      "three/addons/": "/.agents/skills/uprising-character-3d/scripts/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header id="topbar">
+    <div class="bar-group brand-group">
+      <span class="brand-title">UPRISING STAGE DESIGNER</span>
+      <input id="layout-name" type="text" value="versailles_hall_sample" placeholder="layout_name" title="Layout file name (letters, numbers, _, -)" />
+      <button id="btn-new" title="Create blank arena layout">New</button>
+      <select id="layout-select" title="Saved layouts in src/levels/layouts/"></select>
+      <button id="btn-load" title="Load selected layout">Load</button>
+      <button id="btn-save" class="accent-btn" title="Save layout JSON directly into src/levels/layouts/ (Ctrl+S)">Save to Project</button>
+      <button id="btn-apply-game" class="apply-game-btn" title="Save layout and apply it as the live Chapter 1 stage inside Godot">Apply to Game</button>
+      <button id="btn-export" title="Download layout JSON file">Export</button>
+      <label class="file-btn" title="Import layout JSON from disk">
+        Import
+        <input id="file-import" type="file" accept=".json" hidden />
+      </label>
+    </div>
+
+    <div class="bar-group">
+      <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+    </div>
+
+    <div class="bar-group">
+      <button class="mode-btn active" data-mode="translate" title="Move (W)">Move (W)</button>
+      <button class="mode-btn" data-mode="rotate" title="Rotate (E)">Rotate (E)</button>
+      <button class="mode-btn" data-mode="scale" title="Scale (R)">Scale (R)</button>
+    </div>
+
+    <div class="bar-group">
+      <label class="toggle-chip" title="Snap positions & rotations to grid">
+        <input id="snap-enabled" type="checkbox" checked />
+        <span>Snap</span>
+      </label>
+      <select id="grid-step" title="Position snap step (meters)">
+        <option value="0.25">0.25m</option>
+        <option value="0.5">0.5m</option>
+        <option value="1" selected>1.0m</option>
+        <option value="2">2.0m</option>
+      </select>
+      <select id="angle-step" title="Rotation snap step (degrees)">
+        <option value="15">15°</option>
+        <option value="45" selected>45°</option>
+        <option value="90">90°</option>
+      </select>
+    </div>
+
+    <div class="bar-group">
+      <button class="cam-btn active" data-cam="orbit" title="Free 3D orbit camera">Orbit</button>
+      <button class="cam-btn" data-cam="iso" title="Matches Godot IsoCamera3D combat framing">Iso Game</button>
+      <button class="cam-btn" data-cam="top" title="Top-down layout view">Top</button>
+    </div>
+
+    <div class="bar-group">
+      <label class="toggle-chip"><input id="vis-grid" type="checkbox" checked /><span>Grid</span></label>
+      <label class="toggle-chip"><input id="vis-colliders" type="checkbox" checked /><span>Colliders</span></label>
+      <label class="toggle-chip"><input id="vis-markers" type="checkbox" checked /><span>Markers</span></label>
+    </div>
+  </header>
+
+  <main id="workspace">
+    <aside id="left-panel" class="side-panel">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="props">Props</button>
+        <button class="tab-btn" data-tab="markers">Markers</button>
+        <button class="tab-btn" data-tab="colliders">Colliders</button>
+        <button class="tab-btn" data-tab="arena">Arena</button>
+      </div>
+
+      <section id="tab-props" class="tab-pane active">
+        <div id="kit-filters" class="pill-row"></div>
+        <input id="asset-search" type="search" placeholder="Search .glb assets..." />
+        <div id="asset-list" class="asset-list"></div>
+      </section>
+
+      <section id="tab-markers" class="tab-pane">
+        <p class="hint">Click a marker type, then click on the floor in the viewport to place it.</p>
+        <div class="marker-palette">
+          <button class="palette-action" data-place-marker="player_spawn">
+            <span class="swatch swatch-cyan"></span>
+            <span>Player Spawn</span>
+          </button>
+          <button class="palette-action" data-place-marker="enemy_spawn">
+            <span class="swatch swatch-red"></span>
+            <span>Enemy Spawn</span>
+          </button>
+          <button class="palette-action" data-place-marker="boss_spawn">
+            <span class="swatch swatch-gold"></span>
+            <span>Boss Spawn</span>
+          </button>
+          <button class="palette-action" data-place-marker="gate">
+            <span class="swatch swatch-amber"></span>
+            <span>Gate / Barrier</span>
+          </button>
+          <button class="palette-action" data-place-marker="trigger">
+            <span class="swatch swatch-teal"></span>
+            <span>Trigger Zone</span>
+          </button>
+          <button class="palette-action" data-place-marker="interactable">
+            <span class="swatch swatch-green"></span>
+            <span>Interactable</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="tab-colliders" class="tab-pane">
+        <p class="hint">Add invisible blocking boxes to seal gaps or shape combat cover.</p>
+        <button id="btn-add-collider" class="palette-action">
+          <span class="swatch swatch-orange"></span>
+          <span>Place Blocking Box</span>
+        </button>
+      </section>
+
+      <section id="tab-arena" class="tab-pane">
+        <div class="form-grid">
+          <label>Width (m)<input id="arena-width" type="number" min="8" max="200" step="1" /></label>
+          <label>Depth (m)<input id="arena-depth" type="number" min="8" max="300" step="1" /></label>
+          <label>Floor Y<input id="arena-floor-y" type="number" step="0.25" /></label>
+          <label>Wall Height<input id="arena-wall-height" type="number" min="0.5" max="20" step="0.5" /></label>
+          <label class="full-span">Floor Style
+            <select id="arena-floor-style">
+              <option value="parquet">Versailles Parquet</option>
+              <option value="marble">Solterre Marble</option>
+              <option value="stone">Siege Stone</option>
+              <option value="cistern">Helion Cistern Grid</option>
+            </select>
+          </label>
+          <label class="full-span checkbox-row">
+            <input id="arena-auto-walls" type="checkbox" />
+            <span>Auto Perimeter Walls</span>
+          </label>
+        </div>
+      </section>
+    </aside>
+
+    <section id="viewport-wrap">
+      <div id="viewport"></div>
+      <div id="placement-banner" class="hidden">
+        <span id="placement-text">Placing...</span>
+        <span class="banner-keys">Click: Place | Q/]: Rotate | Esc / Right-Click: Cancel</span>
+      </div>
+      <div id="status-bar">
+        <span id="status-msg">Ready</span>
+        <span id="status-coords">X: 0.00  Y: 0.00  Z: 0.00</span>
+      </div>
+    </section>
+
+    <aside id="right-panel" class="side-panel">
+      <div class="panel-section outliner-section">
+        <div class="section-header">
+          <span>OUTLINER</span>
+          <span id="outliner-count" class="count-badge">0</span>
+        </div>
+        <div id="outliner-list" class="outliner-list"></div>
+      </div>
+
+      <div class="panel-section inspector-section">
+        <div class="section-header">
+          <span>INSPECTOR</span>
+          <span id="inspector-kind" class="count-badge">None</span>
+        </div>
+        <div id="inspector-body" class="inspector-body">
+          <p class="hint">Select a prop, marker, or collider in the viewport or outliner.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/tools/stage-designer/app.js"></script>
+</body>
+</html>

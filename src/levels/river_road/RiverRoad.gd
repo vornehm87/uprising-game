@@ -68,6 +68,8 @@ func _ready() -> void:
 	_player.max_allowed_deaths = 1
 	_set_power(1.0)
 	_player.input_enabled = true
+	if _layout.is_using_designer_layout():
+		_player.global_position = _layout.get_player_spawn_position()
 	_build_stage_budgets()
 	for stage_id in range(10):
 		_remaining_by_stage.append(0)
@@ -135,14 +137,15 @@ func _try_interact() -> bool:
 		return true
 
 	if _stage == MissionStage.HOUSE_LOCKDOWN:
-		for shutter_id in range(2):
-			if not _gallery_shutters[shutter_id] and _near_position(Layout.GALLERY_SHUTTERS[shutter_id], 2.5):
+		var shutters := _layout.get_gallery_shutters()
+		for shutter_id in range(mini(2, shutters.size())):
+			if not _gallery_shutters[shutter_id] and _near_position(shutters[shutter_id], 2.5):
 				_gallery_shutters[shutter_id] = true
 				_show_dispatch("Manual shutter %d released." % (shutter_id + 1))
 				_try_open_gallery_gate()
 				return true
 
-	if _stage == MissionStage.SPOTTERS and not _relay_disabled and _near_position(Layout.RELAY_POSITION, 2.8):
+	if _stage == MissionStage.SPOTTERS and not _relay_disabled and _near_position(_layout.get_relay_position(), 2.8):
 		if _remaining_by_stage[MissionStage.SPOTTERS] > 0:
 			_show_dispatch("Bonalato guards still control the targeting relay.")
 		else:
@@ -154,14 +157,15 @@ func _try_interact() -> bool:
 		return true
 
 	if _stage == MissionStage.CAMILLE_WING:
-		for lock_id in range(2):
-			if not _wing_locks[lock_id] and _near_position(Layout.WING_LOCKS[lock_id], 2.5):
+		var locks := _layout.get_wing_locks()
+		for lock_id in range(mini(2, locks.size())):
+			if not _wing_locks[lock_id] and _near_position(locks[lock_id], 2.5):
 				_wing_locks[lock_id] = true
 				_show_dispatch("Royal security lock %d released." % (lock_id + 1))
 				_try_open_wing_gate()
 				return true
 
-	if _stage == MissionStage.FLOODGATE and not _floodgate_open and _near_position(Layout.FLOODGATE_WHEEL, 2.8):
+	if _stage == MissionStage.FLOODGATE and not _floodgate_open and _near_position(_layout.get_floodgate_wheel_position(), 2.8):
 		if _remaining_by_stage[MissionStage.FLOODGATE] > 0:
 			_show_dispatch("Clear the lower passage before turning the wheel.")
 			return true
@@ -297,7 +301,7 @@ func _dispatch_reinforcements() -> void:
 			role = TrainingDummy.SoldierRole.BREACH_STALKER
 		var lane_id := _mission_spawned_total % SPAWN_LANE_RATIOS.size()
 		var row_id := floori(float(_mission_spawned_total) / float(SPAWN_LANE_RATIOS.size())) % 3
-		var spawn_z := minf(_player.global_position.z - 7.0, STAGE_SPAWN_Z[origin_stage])
+		var spawn_z := minf(_player.global_position.z - 7.0, _layout.get_stage_spawn_z(origin_stage, STAGE_SPAWN_Z[origin_stage]))
 		var spawn_at := Vector3(
 			_spawn_half_width() * SPAWN_LANE_RATIOS[lane_id],
 			0.0,
@@ -431,7 +435,8 @@ func _process_artillery(delta: float) -> void:
 		_show_dispatch("Bonalato artillery is ranging the marked lane. Keep moving.", 2.2)
 
 func _fire_artillery_strike() -> void:
-	var impact: Vector3 = Layout.ARTILLERY_STRIKES[_artillery_strike_index % Layout.ARTILLERY_STRIKES.size()]
+	var strikes := _layout.get_artillery_strikes()
+	var impact: Vector3 = strikes[_artillery_strike_index % strikes.size()]
 	_artillery_strike_index += 1
 	_camera.add_trauma(0.38)
 	if Vector2(_player.global_position.x - impact.x, _player.global_position.z - impact.z).length() < 3.0:
@@ -501,7 +506,7 @@ func _show_result(message: String) -> void:
 	%Retry.grab_focus()
 
 func _near_retainer() -> bool:
-	return _stage == MissionStage.TRIAGE and _near_position(Layout.RETAINER_POSITION, 2.4)
+	return _stage == MissionStage.TRIAGE and _near_position(_layout.get_retainer_position(), 2.4)
 
 func _near_position(target: Vector3, radius: float) -> bool:
 	var player_flat := Vector2(_player.global_position.x, _player.global_position.z)
@@ -516,21 +521,23 @@ func _update_field_action() -> void:
 	if _near_retainer() and _field_dose:
 		prompt = "[E] Stabilize wounded retainer"
 	elif _stage == MissionStage.HOUSE_LOCKDOWN:
-		for shutter_id in range(2):
-			if not _gallery_shutters[shutter_id] and _near_position(Layout.GALLERY_SHUTTERS[shutter_id], 2.5):
+		var shutters := _layout.get_gallery_shutters()
+		for shutter_id in range(mini(2, shutters.size())):
+			if not _gallery_shutters[shutter_id] and _near_position(shutters[shutter_id], 2.5):
 				prompt = "[E] Release manual shutter %d" % (shutter_id + 1)
 				break
-	elif _stage == MissionStage.SPOTTERS and not _relay_disabled and _near_position(Layout.RELAY_POSITION, 2.8):
+	elif _stage == MissionStage.SPOTTERS and not _relay_disabled and _near_position(_layout.get_relay_position(), 2.8):
 		if _remaining_by_stage[MissionStage.SPOTTERS] > 0:
 			prompt = "Defeat relay guards (%d remain)" % _remaining_by_stage[MissionStage.SPOTTERS]
 		else:
 			prompt = "[E] Disable targeting relay"
 	elif _stage == MissionStage.CAMILLE_WING:
-		for lock_id in range(2):
-			if not _wing_locks[lock_id] and _near_position(Layout.WING_LOCKS[lock_id], 2.5):
+		var locks := _layout.get_wing_locks()
+		for lock_id in range(mini(2, locks.size())):
+			if not _wing_locks[lock_id] and _near_position(locks[lock_id], 2.5):
 				prompt = "[E] Release royal security lock %d" % (lock_id + 1)
 				break
-	elif _stage == MissionStage.FLOODGATE and not _floodgate_open and _near_position(Layout.FLOODGATE_WHEEL, 2.8):
+	elif _stage == MissionStage.FLOODGATE and not _floodgate_open and _near_position(_layout.get_floodgate_wheel_position(), 2.8):
 		prompt = "[E] Raise floodgate"
 	elif _field_dose and _player.current_health < _player.max_health:
 		prompt = "[E] Use field dose"

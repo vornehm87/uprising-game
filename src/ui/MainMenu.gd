@@ -8,7 +8,7 @@ extends Node3D
 ## 4. Main Menu UI fades in (Stages, Settings, Characters, Exit); Stages opens 10s Lore Loading Screen
 
 const FLOOR_SHADER: Shader = preload("res://src/levels/test_arena/floor_tiles.gdshader")
-const BELLE_SCENE: PackedScene = preload("res://src/entities/player/models/belle.glb")
+const PLAYER_SCENE: PackedScene = preload("res://src/entities/player/models/ezio.glb")
 const ELEVATOR_CAR_SCENE: PackedScene = preload("res://src/ui/assets/sanctum_elevator_car.glb")
 const ELEVATOR_SHAFT_BAY_SCENE: PackedScene = preload("res://src/ui/assets/sanctum_elevator_shaft_bay.glb")
 const MNEMONICA_STUDIO_LOGO: Texture2D = preload("res://reference/logos/mnemonica_studio_logo.jpg")
@@ -226,13 +226,13 @@ func _build_3d_elevator_scene() -> void:
 	_landing_light.spot_angle = 42.0
 	landing.add_child(_landing_light)
 
-	# 4. Last-Played Character (Belle) inside elevator facing +Z toward camera
+	# 4. Last-Played Character (Ezio) inside elevator facing +Z toward camera
 	_char_root = Node3D.new()
 	_char_root.name = "MenuCharacterRoot"
 	_char_root.position = Vector3(0.0, 0.0, -0.15)
 	add_child(_char_root)
 
-	var char_instance := BELLE_SCENE.instantiate()
+	var char_instance := PLAYER_SCENE.instantiate()
 	_char_root.add_child(char_instance)
 	_char_anim = _find_animation_player(_char_root)
 	if _char_anim:
@@ -540,18 +540,18 @@ func _build_modals(root: Control) -> void:
 	_modal_backdrop.add_child(_characters_modal)
 	var c_body := _characters_modal.get_node("Margin/VBox/Body") as VBoxContainer
 
-	var belle_card := PanelContainer.new()
-	belle_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.2, 0.06, 0.09, 0.95), Color(1.0, 0.78, 0.3, 1.0), 3, 2, 2, 2, 4))
-	c_body.add_child(belle_card)
+	var ezio_card := PanelContainer.new()
+	ezio_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.2, 0.06, 0.09, 0.95), Color(1.0, 0.78, 0.3, 1.0), 3, 2, 2, 2, 4))
+	c_body.add_child(ezio_card)
 	var bm := MarginContainer.new()
 	bm.add_theme_constant_override("margin_left", 14)
 	bm.add_theme_constant_override("margin_right", 14)
 	bm.add_theme_constant_override("margin_top", 10)
 	bm.add_theme_constant_override("margin_bottom", 10)
-	belle_card.add_child(bm)
+	ezio_card.add_child(bm)
 	var bl := Label.new()
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.text = "◈  BELLE — SEVERED SCION  [ACTIVE]\nWeapon: Fractured Royal Rapier\nFast 3-hit thrust combo, Perfect Dodge dilation & Helion Overclock."
+	bl.text = "◈  EZIO AUDITORE — MASTER ASSASSIN  [ACTIVE]\nWeapon: Dual Hidden Blades & Florentine Arts\nLethal 3-hit assassin combo, Eagle Shadow-Step dash & Helion Overclock."
 	bl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.88, 1.0))
 	bm.add_child(bl)
 
@@ -785,25 +785,29 @@ func _apply_lobby_pose(smooth: bool) -> void:
 	var skel := _find_skeleton(_char_root)
 	if not skel:
 		return
-	var targets := {
-		"上半身": Vector3(-0.04, 0.10, 0.0),
-		"頭": Vector3(0.02, -0.08, 0.0),
-		"腕.L": Vector3(0.12, 0.0, 0.34),
-		"ひじ.L": Vector3(-0.32, 0.0, 0.28),
-		"腕.R": Vector3(-0.18, 0.05, -0.38),
-		"ひじ.R": Vector3(-0.48, 0.0, -0.35),
-	}
+	var targets := [
+		[["Chest", "上半身"], Vector3(0.03, 0.14, 0.0)],
+		[["Head", "頭"], Vector3(0.06, -0.10, 0.02)],
+		[["UpperArm.L", "腕.L"], Vector3(-0.32, -0.10, -0.06)],
+		[["LowerArm.L", "ひじ.L"], Vector3(-0.42, -0.12, 0.0)],
+		[["UpperArm.R", "腕.R"], Vector3(0.14, 0.05, 0.06)],
+		[["LowerArm.R", "ひじ.R"], Vector3(-0.24, 0.05, 0.0)],
+	]
 	if smooth:
 		await get_tree().create_timer(0.18).timeout
 		if not is_inside_tree() or not is_instance_valid(skel):
 			return
 	if _char_anim:
 		_char_anim.stop()
-	for bname in targets.keys():
-		var b_idx: int = skel.find_bone(bname)
+	for entry in targets:
+		var b_idx: int = -1
+		for bname in entry[0]:
+			b_idx = skel.find_bone(bname)
+			if b_idx != -1:
+				break
 		if b_idx != -1:
 			var cur := skel.get_bone_pose_rotation(b_idx)
-			var dest := cur * Quaternion.from_euler(targets[bname])
+			var dest := cur * Quaternion.from_euler(entry[1])
 			if smooth:
 				var tw := create_tween()
 				tw.tween_method(func(t: float):

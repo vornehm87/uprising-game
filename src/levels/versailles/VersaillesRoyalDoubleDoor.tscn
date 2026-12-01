@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/versailles/VersaillesDoor.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://src/levels/versailles/assets/versailles_royal_double_door.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jamb"]
+size = Vector3(0.8, 5.2, 0.76)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blocker"]
+size = Vector3(2.44, 3.55, 0.42)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_trigger"]
+size = Vector3(3.4, 3.2, 4.4)
+
+[node name="VersaillesRoyalDoubleDoor" type="Node3D"]
+script = ExtResource("1_script")
+door_mode = 0
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="FrameCollision" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="LeftJamb" type="CollisionShape3D" parent="FrameCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.6, 0)
+shape = SubResource("BoxShape3D_jamb")
+
+[node name="RightJamb" type="CollisionShape3D" parent="FrameCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.6, 0)
+shape = SubResource("BoxShape3D_jamb")
+
+[node name="DoorBlocker" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorBlocker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.775, 0)
+shape = SubResource("BoxShape3D_blocker")
+
+[node name="ProximityTrigger" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProximityTrigger"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("BoxShape3D_trigger")

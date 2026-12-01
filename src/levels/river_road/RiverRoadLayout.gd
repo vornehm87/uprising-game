@@ -23,6 +23,9 @@ const PALETTE := {
 	"exit": Color(0.33, 0.80, 0.83),
 }
 
+const ACTIVE_STAGE_MANIFEST := "res://src/levels/layouts/active_stage.json"
+const MISSION_KEY := "chapter_01_river_road"
+
 const RETAINER_POSITION := Vector3(-8.0, 0.0, -60.0)
 const GALLERY_SHUTTERS := [Vector3(-7.2, 0.0, -16.0), Vector3(7.2, 0.0, -28.0)]
 const RELAY_POSITION := Vector3(7.6, 0.0, -77.5)
@@ -31,7 +34,8 @@ const FLOODGATE_WHEEL := Vector3(-5.6, 0.0, -151.0)
 const ARTILLERY_STRIKES := [Vector3(0.0, 0.0, -39.0), Vector3(0.0, 0.0, -45.0), Vector3(0.0, 0.0, -51.0)]
 
 var _batches: Dictionary = {}
-var _collision := StaticBody3D.new()
+var _collision: StaticBody3D = null
+var _designer_loader: StageLayoutLoader = null
 var _relay_lamp: MeshInstance3D
 var _hall_gate: StaticBody3D
 var _gallery_gate: StaticBody3D
@@ -44,6 +48,9 @@ var _lethe_gate: StaticBody3D
 var _floodgate: StaticBody3D
 
 func _ready() -> void:
+	if _try_load_designer_stage():
+		return
+	_collision = StaticBody3D.new()
 	_collision.name = "ArchitectureCollision"
 	add_child(_collision)
 	_build_ground_and_bounds()
@@ -60,39 +67,162 @@ func _ready() -> void:
 	_commit_batches()
 	_build_gates()
 
+func is_using_designer_layout() -> bool:
+	return _designer_loader != null
+
+func get_player_spawn_position() -> Vector3:
+	if _designer_loader:
+		return _designer_loader.get_player_spawn()
+	return Vector3(0.0, 0.0, 7.5)
+
+func get_gallery_shutters() -> Array[Vector3]:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("interactable", "gallery_shutter")
+		if not pts.is_empty():
+			return pts
+	var fallback: Array[Vector3] = []
+	for p in GALLERY_SHUTTERS:
+		fallback.append(p)
+	return fallback
+
+func get_retainer_position() -> Vector3:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("interactable", "triage_choice")
+		if not pts.is_empty():
+			return pts[0]
+	return RETAINER_POSITION
+
+func get_relay_position() -> Vector3:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("interactable", "relay")
+		if not pts.is_empty():
+			return pts[0]
+	return RELAY_POSITION
+
+func get_wing_locks() -> Array[Vector3]:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("interactable", "wing_lock")
+		if not pts.is_empty():
+			return pts
+	var fallback: Array[Vector3] = []
+	for p in WING_LOCKS:
+		fallback.append(p)
+	return fallback
+
+func get_floodgate_wheel_position() -> Vector3:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("interactable", "floodgate")
+		if not pts.is_empty():
+			return pts[0]
+	return FLOODGATE_WHEEL
+
+func get_artillery_strikes() -> Array[Vector3]:
+	if _designer_loader:
+		var pts := _designer_loader.get_marker_positions("trigger", "artillery")
+		if not pts.is_empty():
+			return pts
+	var fallback: Array[Vector3] = []
+	for p in ARTILLERY_STRIKES:
+		fallback.append(p)
+	return fallback
+
+func get_stage_spawn_z(stage_index: int, fallback: float) -> float:
+	if _designer_loader:
+		var pos := _designer_loader.get_marker_position_by_wave(
+			"enemy_spawn",
+			stage_index + 1,
+			Vector3(0.0, 0.0, fallback)
+		)
+		return pos.z
+	return fallback
+
+func _try_load_designer_stage() -> bool:
+	if not FileAccess.file_exists(ACTIVE_STAGE_MANIFEST):
+		return false
+	var raw := FileAccess.get_file_as_string(ACTIVE_STAGE_MANIFEST)
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var missions: Dictionary = parsed.get("missions", {})
+	if not missions.has(MISSION_KEY):
+		return false
+	var entry: Dictionary = missions[MISSION_KEY]
+	var layout_path := str(entry.get("layoutPath", ""))
+	if layout_path.is_empty() or not FileAccess.file_exists(layout_path):
+		return false
+	var loader := StageLayoutLoader.new()
+	loader.name = "DesignerStageLoader"
+	loader.build_on_ready = false
+	loader.z_offset = float(entry.get("zOffset", -87.0))
+	loader.show_gate_visuals = true
+	loader.show_collider_visuals = true
+	add_child(loader)
+	if not loader.load_layout(layout_path):
+		loader.queue_free()
+		return false
+	_designer_loader = loader
+	return true
+
 func open_hall_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("HallServiceGate")
+		return
 	_open_gate(_hall_gate)
 	_hall_gate = null
 
 func open_gallery_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("GalleryShutterGate")
+		return
 	_open_gate(_gallery_gate)
 	_gallery_gate = null
 
 func open_colonnade_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("WestColonnadeGate")
+		return
 	_open_gate(_colonnade_gate)
 	_colonnade_gate = null
 
 func open_triage_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("TriageRouteGate")
+		return
 	_open_gate(_triage_gate)
 	_triage_gate = null
 
 func open_spotter_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("CourtyardBlastGate")
+		return
 	_open_gate(_spotter_gate)
 	_spotter_gate = null
 
 func open_adrienne_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("AdrienneBlastDoor")
+		return
 	_open_gate(_adrienne_gate)
 	_adrienne_gate = null
 
 func open_wing_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("RoyalWingSecurityGate")
+		return
 	_open_gate(_wing_gate)
 	_wing_gate = null
 
 func open_lethe_gate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("CaptureRouteGate")
+		return
 	_open_gate(_lethe_gate)
 	_lethe_gate = null
 
 func open_floodgate() -> void:
+	if _designer_loader:
+		_designer_loader.open_gate("LowerFloodgate")
+		return
 	_open_gate(_floodgate)
 	_floodgate = null
 

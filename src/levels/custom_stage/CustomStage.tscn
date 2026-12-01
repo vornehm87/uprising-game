@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/custom_stage/CustomStage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://src/core/StageLayoutLoader.gd" id="2_loader"]
+[ext_resource type="PackedScene" path="res://src/entities/player/Player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://src/core/IsoCamera3D.gd" id="4_camera"]
+[ext_resource type="PackedScene" path="res://src/ui/CombatHUD.tscn" id="5_hud"]
+
+[sub_resource type="Environment" id="Environment_custom"]
+background_mode = 1
+background_color = Color(0.043, 0.045, 0.068, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.82, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.55
+
+[node name="CustomStage" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_custom")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 12, 24, 14)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.25
+shadow_enabled = true
+
+[node name="StageLayoutLoader" type="Node3D" parent="."]
+script = ExtResource("2_loader")
+layout_path = "res://src/levels/layouts/versailles_hall_sample.json"
+
+[node name="Player" parent="." groups=["player"] instance=ExtResource("3_player")]
+position = Vector3(0, 0, 15)
+
+[node name="IsoCamera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+current = true
+far = 90.0
+script = ExtResource("4_camera")
+profile = 2
+target = NodePath("../Player")
+enable_stage_intro = false
+camera_offset = Vector3(0, 14.4, 7.6)
+focus_offset = Vector3(0, 0.5, -2.7)
+target_fov = 40.0
+
+[node name="CombatHUD" parent="." instance=ExtResource("5_hud")]

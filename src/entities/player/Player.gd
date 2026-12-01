@@ -108,7 +108,7 @@ func _ready() -> void:
 	
 	_setup_overclock_light()
 	
-	# Find AnimationPlayer inside Belle 3D model instance
+	# Find AnimationPlayer inside player 3D model instance
 	anim_player = _find_animation_player(model_holder)
 	if anim_player:
 		for anim_name in ["idle", "run"]:
@@ -717,6 +717,23 @@ func _trigger_defeat() -> void:
 		return
 	GlobalEvents.stage_failed.emit(death_count)
 
+func _find_bone_any(skel: Skeleton3D, candidates: Array[String]) -> int:
+	if not skel:
+		return -1
+	for bname in candidates:
+		var idx: int = skel.find_bone(bname)
+		if idx != -1:
+			return idx
+	return -1
+
+func _find_bone_name_any(skel: Skeleton3D, candidates: Array[String]) -> String:
+	if not skel:
+		return ""
+	for bname in candidates:
+		if skel.find_bone(bname) != -1:
+			return bname
+	return ""
+
 func _start_ragdoll_simulation(knock_dir: Vector3) -> void:
 	var skel: Skeleton3D = _find_skeleton(model_holder)
 	if not skel:
@@ -733,21 +750,23 @@ func _start_ragdoll_simulation(knock_dir: Vector3) -> void:
 	
 	# Create physical bodies for core humanoid bones with floor/wall collision (layer 1)
 	var bone_specs: Array = [
-		["腰", 0.11, 0.24, 14.0],
-		["上半身", 0.11, 0.26, 12.0],
-		["頭", 0.10, 0.22, 6.0],
-		["腕.L", 0.055, 0.24, 4.0],
-		["ひじ.L", 0.05, 0.22, 3.0],
-		["腕.R", 0.055, 0.24, 4.0],
-		["ひじ.R", 0.05, 0.22, 3.0],
-		["足.L", 0.075, 0.34, 7.0],
-		["ひざ.L", 0.065, 0.32, 5.0],
-		["足.R", 0.075, 0.34, 7.0],
-		["ひざ.R", 0.065, 0.32, 5.0],
+		[["Hips", "腰"], 0.11, 0.24, 14.0],
+		[["Chest", "Spine", "上半身"], 0.11, 0.26, 12.0],
+		[["Head", "頭"], 0.10, 0.22, 6.0],
+		[["UpperArm.L", "腕.L"], 0.055, 0.24, 4.0],
+		[["LowerArm.L", "ひじ.L"], 0.05, 0.22, 3.0],
+		[["UpperArm.R", "腕.R"], 0.055, 0.24, 4.0],
+		[["LowerArm.R", "ひじ.R"], 0.05, 0.22, 3.0],
+		[["UpperLeg.L", "足.L"], 0.075, 0.34, 7.0],
+		[["LowerLeg.L", "ひざ.L"], 0.065, 0.32, 5.0],
+		[["UpperLeg.R", "足.R"], 0.075, 0.34, 7.0],
+		[["LowerLeg.R", "ひざ.R"], 0.065, 0.32, 5.0],
 	]
 	for spec in bone_specs:
-		var bname: String = spec[0]
-		if skel.find_bone(bname) == -1:
+		var candidates: Array[String] = []
+		candidates.assign(spec[0])
+		var bname: String = _find_bone_name_any(skel, candidates)
+		if bname.is_empty():
 			continue
 		var pb := PhysicalBone3D.new()
 		pb.bone_name = bname
@@ -777,35 +796,35 @@ func _start_ragdoll_simulation(knock_dir: Vector3) -> void:
 	var base_impulse: Vector3 = dir * 3.8 + Vector3(0.0, 1.6, 0.0)
 	for child in _ragdoll_sim.get_children():
 		if child is PhysicalBone3D:
-			var mult := 1.25 if child.bone_name in ["上半身", "頭"] else 0.75
+			var mult := 1.25 if child.bone_name in ["Chest", "Head", "上半身", "頭"] else 0.75
 			child.apply_central_impulse(base_impulse * mult * child.mass * 0.14)
 
 func _pose_defeat_rig() -> void:
 	# 1. Pose Skeleton3D bones for defeat posture
 	var skel: Skeleton3D = _find_skeleton(model_holder)
 	if skel:
-		var head_idx = skel.find_bone("頭")
+		var head_idx := _find_bone_any(skel, ["Head", "頭"])
 		if head_idx != -1:
 			skel.set_bone_pose_rotation(head_idx, Quaternion.from_euler(Vector3(0.25, 0.45, 0.15)))
 		
-		var arm_l_idx = skel.find_bone("腕.L")
+		var arm_l_idx := _find_bone_any(skel, ["UpperArm.L", "腕.L"])
 		if arm_l_idx != -1:
-			skel.set_bone_pose_rotation(arm_l_idx, Quaternion.from_euler(Vector3(0.3, 0.6, 0.9)))
-		var arm_r_idx = skel.find_bone("腕.R")
+			skel.set_bone_pose_rotation(arm_l_idx, Quaternion.from_euler(Vector3(0.3, 0.6, -0.35)))
+		var arm_r_idx := _find_bone_any(skel, ["UpperArm.R", "腕.R"])
 		if arm_r_idx != -1:
-			skel.set_bone_pose_rotation(arm_r_idx, Quaternion.from_euler(Vector3(0.3, -0.6, -0.9)))
+			skel.set_bone_pose_rotation(arm_r_idx, Quaternion.from_euler(Vector3(0.3, -0.6, 0.35)))
 			
-		var wrist_l = skel.find_bone("手首.L")
+		var wrist_l := _find_bone_any(skel, ["Hand.L", "手首.L"])
 		if wrist_l != -1:
 			skel.set_bone_pose_rotation(wrist_l, Quaternion.from_euler(Vector3(-0.4, 0.2, 0.0)))
-		var wrist_r = skel.find_bone("手首.R")
+		var wrist_r := _find_bone_any(skel, ["Hand.R", "手首.R"])
 		if wrist_r != -1:
 			skel.set_bone_pose_rotation(wrist_r, Quaternion.from_euler(Vector3(-0.4, -0.2, 0.0)))
 			
-		var knee_l = skel.find_bone("ひざ.L")
+		var knee_l := _find_bone_any(skel, ["LowerLeg.L", "ひざ.L"])
 		if knee_l != -1:
 			skel.set_bone_pose_rotation(knee_l, Quaternion.from_euler(Vector3(0.35, 0.0, 0.0)))
-		var knee_r = skel.find_bone("ひざ.R")
+		var knee_r := _find_bone_any(skel, ["LowerLeg.R", "ひざ.R"])
 		if knee_r != -1:
 			skel.set_bone_pose_rotation(knee_r, Quaternion.from_euler(Vector3(0.35, 0.0, 0.0)))
 
@@ -860,23 +879,25 @@ func play_victory_pose() -> void:
 
 	var skel: Skeleton3D = _find_skeleton(model_holder)
 	if skel:
-		# Pose key bones smoothly from their current idle pose into a triumphant victory stance
-		var offsets: Dictionary = {
-			"上半身": Vector3(-0.08, 0.14, 0.0),
-			"頭": Vector3(-0.10, -0.10, 0.04),
-			"腕.R": Vector3(-0.55, 0.15, -1.15),
-			"ひじ.R": Vector3(-0.45, 0.0, -0.55),
-			"腕.L": Vector3(0.18, -0.10, 0.38),
-			"ひじ.L": Vector3(-0.25, 0.0, 0.25),
-		}
+		# Pose key bones smoothly from idle into Ezio's Master Assassin hidden-blade salute
+		var bone_offsets: Array = [
+			[["Chest", "上半身"], Vector3(-0.08, 0.16, 0.0)],
+			[["Head", "頭"], Vector3(-0.12, -0.14, 0.04)],
+			[["UpperArm.L", "腕.L"], Vector3(-0.55, -0.18, -0.12)],
+			[["LowerArm.L", "ひじ.L"], Vector3(-0.65, -0.20, 0.0)],
+			[["UpperArm.R", "腕.R"], Vector3(0.22, 0.10, 0.18)],
+			[["LowerArm.R", "ひじ.R"], Vector3(-0.22, 0.08, 0.10)],
+		]
 		var start_rots: Dictionary = {}
 		var end_rots: Dictionary = {}
-		for bname in offsets.keys():
-			var idx: int = skel.find_bone(bname)
+		for entry in bone_offsets:
+			var candidates: Array[String] = []
+			candidates.assign(entry[0])
+			var idx: int = _find_bone_any(skel, candidates)
 			if idx != -1:
 				var cur_rot: Quaternion = skel.get_bone_pose_rotation(idx)
 				start_rots[idx] = cur_rot
-				end_rots[idx] = cur_rot * Quaternion.from_euler(offsets[bname])
+				end_rots[idx] = cur_rot * Quaternion.from_euler(entry[1])
 
 		if _victory_pose_tween and _victory_pose_tween.is_valid():
 			_victory_pose_tween.kill()

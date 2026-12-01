@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "missions": {
+    "chapter_01_river_road": {
+      "layoutName": "chapter_01_river_road",
+      "layoutPath": "res://src/levels/layouts/chapter_01_river_road.json",
+      "zOffset": -87,
+      "updatedAt": "2026-12-01T17:35:47.963Z"
+    }
+  }
+}

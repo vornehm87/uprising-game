@@ -38,7 +38,7 @@ var stage_cleared: Dictionary = {1: false, 2: false, 3: false}
 
 # Boot flow, character profile, and loading screen state
 var has_played_boot_intro: bool = false
-var last_played_character: String = "belle"
+var last_played_character: String = "ezio"
 var pending_load_scene: String = "res://src/ui/StageSelectMap.tscn"
 
 func _ready() -> void:
@@ -48,7 +48,7 @@ func _ready() -> void:
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://player_profile.cfg") == OK:
-		last_played_character = str(cfg.get_value("profile", "last_character", "belle"))
+		last_played_character = str(cfg.get_value("profile", "last_character", "ezio"))
 
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
