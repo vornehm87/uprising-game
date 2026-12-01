@@ -112,7 +112,7 @@ flowchart TD
 2. **The Mother: Queen Marie-Joséphine of Bormes-Savoy**:
    * **Lineage**: Descended from an ancient medical-intellectual dynasty of northern Italy and the Alps, celebrated for pioneering neural engineering and tactical diplomacy.
    * **Bloodline Gift — "The Silver Synapse" (Hyper-Cognitive Neural Architecture)**: A hyper-dense cerebral cortex granting near-instantaneous tactical calculation, predictive situational awareness, photographic muscle memory, and intuitive biochemistry.
-   * **Inherited by Prince Antoine ("The Falcon")**. The Bonalato Lethe-Cutter burns away his cybernetic nanites and royal Helion overclocks. His inherited Silver Synapse survives the purge and supports the tactical reasoning and surgical precision he relies on in exile.
+   * **Inherited by Prince Antoine ("The Falcon")**. His inherited Silver Synapse survives the Lethe-Cutter and supports the tactical reasoning and surgical precision he relies on in exile.
 
 ### The Three Siblings & Their Fates
 
@@ -121,7 +121,7 @@ flowchart TD
    * **The Sacrifice**: At the Banquet of Saint-Germain, recognizing the ambush, Adrienne ignited her ceremonial smart-blade and held the blast-doors against Bonalato cyber-commandos, sacrificing her life so Antoine could attempt to evacuate Camille. Her death created an instantaneous, catastrophic power vacuum across Île-de-France.
 2. **Prince Antoine (Protagonist, Age 21 — The Falcon of Solterre / King of Naverne)**:
    * **Role**: The middle child, master strategist, and physician.
-   * **The Trauma**. He witnesses Adrienne's death and Camille's capture, loses his royal augments to the Lethe-Cutter, and escapes via the Seine. He carries crushing survivor's guilt. The exact escape sequence is **OPEN**.
+   * **The Trauma**. He witnesses Adrienne's death and Camille's capture, suffers permanent loss of his original combat powers during the siege, and escapes via the Seine. He carries crushing survivor's guilt. The exact escape sequence is **OPEN**.
 3. **Princess Camille (Younger Sister, Age 16 — The Puppet Queen)**:
    * **Role**: The gentle, sheltered sixteen-year-old princess.
    * **The Captivity**: Crowned as **Queen Camille I of Solterre** under a Bonalato military "protectorate." Wears a gilded neural compliance choker, serving as both the biological key to the Helion wells and the public scapegoat for the occupation.
@@ -166,12 +166,19 @@ flowchart TD
 - Silhouette: Weathered charcoal military trench coat with faded gold-thread fleur-de-lis lining.
 - Mask/Face: Ballistic cowl/half-mask concealing royal aristocratic features; a Bonalato prisoner-brand seared into his jawline.
 - Gear: Field surgeon bandolier, carbon-fiber knuckles, modular auto-syringes, silenced PDW holster.
-- Status after the purge: Royal augments and Helion-Chrism lost. The Silver Synapse survives.
+- Status after the first two missions: 90% of Antoine's original combat abilities are permanently lost. The Silver Synapse survives; later combat progression comes through alternative trees.
 ```
 
 ### The Escape Across the Seine
-* At the Saint-Germain banquet, after watching Adrienne fall and Camille captured, Antoine was injected with **"The Lethe-Cutter"**—an irreversible neuro-chemical purge that scorched his nanites, burned his cyber-pathways, and drained his royal Helion-Chrism.
+* At the Saint-Germain banquet, after watching Adrienne fall and Camille captured, Antoine was injected with **"The Lethe-Cutter"**—an irreversible neuro-chemical purge that progressively destroys his cybernetic nanites, cyber-pathways, and royal Helion capabilities.
 * **PROPOSED** escape sequence. Bound and bleeding, Antoine hurls himself through a stained-glass window into the Seine. Drones kill his surviving cousin in the water. Antoine takes cover beneath a burning fuel barge and washes ashore in the contested marshlands.
+
+### Permanent Power Loss and Alternative Trees — CANON
+* Antoine begins Mission 1 at his full combat potential. By the end of Mission 1, he has permanently lost **50%** of that original combat ability. By Mission 2, **90%** of his original combat abilities are permanently lost.
+* These percentages measure his original augmented combat power. They do not remove his medical knowledge, learned technique, or surviving Silver Synapse.
+* The Lethe-Cutter contributes to this progressive loss; the exact event cadence across the first two missions belongs in their story treatments.
+* Throughout the campaign, the player rediscovers and rebuilds combat capability through **alternative ability trees**. These trees develop new powers and approaches rather than restoring Antoine's permanently lost original abilities. The surviving Silver Synapse remains a foundation for his tactical and medical strengths.
+* **OPEN** — The exact original abilities lost, the abilities offered by each alternative tree, and when each branch becomes available belong in the Combat Design Document.
 
 ### Exile and Contract Work
 * Antoine travels south under a forged digital identity: **"Doc" Antoine Vane**, an unlicensed combat trauma surgeon and tactical contractor for **Navarre-Aegis Heavy Industries & Biotech** in the Pyrenean mountain basin.

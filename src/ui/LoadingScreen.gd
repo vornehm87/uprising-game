@@ -1,6 +1,6 @@
 extends Control
 
-## 10-Second Sanctum Loading Screen with randomized bottom archive lore.
+## Scene loading screen with live threaded ResourceLoader progress and randomized archive lore.
 
 const LORE_ENTRIES: Array[String] = [
 	"YEAR 2037 — Neo-Feudal France is partitioned beneath Navarre-Aegis spire leases. Debt-bonded workers wear biometric Helion collars that shock at the slightest heartbeat spike.",
@@ -15,16 +15,9 @@ const LORE_ENTRIES: Array[String] = [
 	"SANCTUM ELEVATOR — The central hoist runs strictly one way for bonded laborers. Only challengers who silence all three chambers earn passage back into the upper skyline.",
 ]
 
-const STATUS_LINES: Array[String] = [
-	"ESTABLISHING SANCTUM UPLINK...",
-	"CALIBRATING HELION NEURAL LINK...",
-	"DECRYPTING SECTOR IV CARTOGRAPHY...",
-	"SYNCHRONIZING COMBAT TELEMETRY...",
-]
-
-var _duration: float = 10.0
-var _elapsed: float = 0.0
-var _status_idx: int = 0
+var _target_scene_path: String = ""
+var _load_error: bool = false
+var _load_started: bool = false
 var _done: bool = false
 
 var _progress_bar: ProgressBar = null
@@ -35,12 +28,21 @@ var _emblem_ctrl: Control = null
 var _fade_rect: ColorRect = null
 
 func _ready() -> void:
-	_duration = maxf(0.5, GlobalEvents.pending_load_duration)
+	_target_scene_path = GlobalEvents.pending_load_scene
 	_build_ui()
+	_status_label.text = "PREPARING SCENE LOAD..."
 
 	var fade_in := create_tween()
 	_fade_rect.color.a = 1.0
 	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.45)
+	await fade_in.finished
+
+	var request_error := ResourceLoader.load_threaded_request(_target_scene_path, "PackedScene", true)
+	if request_error != OK and request_error != ERR_BUSY:
+		_show_load_error("Could not start loading %s (error %d)." % [_target_scene_path, request_error])
+		return
+	_load_started = true
+	_status_label.text = "LOADING SCENE: %s" % _target_scene_path.get_file().get_basename().replace("_", " ").to_upper()
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
@@ -96,7 +98,7 @@ func _draw() -> void:
 	center_box.add_child(title_lbl)
 
 	_status_label = Label.new()
-	_status_label.text = STATUS_LINES[0]
+	_status_label.text = "PREPARING SCENE LOAD..."
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.add_theme_font_size_override("font_size", 14)
 	_status_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.88, 1.0))
@@ -196,30 +198,64 @@ func _draw() -> void:
 	_fade_rect.color = Color(0.0, 0.0, 0.0, 1.0)
 	add_child(_fade_rect)
 
-func _process(delta: float) -> void:
-	if _done:
+func _process(_delta: float) -> void:
+	if _done or not _load_started:
 		return
-	_elapsed += delta
-	var ratio: float = clampf(_elapsed / _duration, 0.0, 1.0)
+
+	var progress: Array = []
+	var load_status := ResourceLoader.load_threaded_get_status(_target_scene_path, progress)
+	var ratio := 0.0
+	if not progress.is_empty():
+		ratio = clampf(float(progress[0]), 0.0, 1.0)
 	if _progress_bar:
 		_progress_bar.value = ratio * 100.0
 	if _pct_label:
 		_pct_label.text = "%d%%" % int(round(ratio * 100.0))
 
-	var target_idx := mini(STATUS_LINES.size() - 1, int(ratio * float(STATUS_LINES.size())))
-	if target_idx != _status_idx and _status_label:
-		_status_idx = target_idx
-		_status_label.text = STATUS_LINES[_status_idx]
-
-	if _elapsed >= _duration:
-		_finish_loading()
+	match load_status:
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			pass
+		ResourceLoader.THREAD_LOAD_LOADED:
+			_finish_loading()
+		ResourceLoader.THREAD_LOAD_FAILED:
+			_show_load_error("Godot could not load %s." % _target_scene_path)
+		ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_show_load_error("Godot rejected the scene resource %s." % _target_scene_path)
 
 func _finish_loading() -> void:
 	_done = true
+	_load_started = false
+	var loaded_resource := ResourceLoader.load_threaded_get(_target_scene_path)
+	var target_packed_scene := loaded_resource as PackedScene
+	if target_packed_scene == null:
+		_show_load_error("The loaded resource is not a PackedScene: %s." % _target_scene_path)
+		return
+	if _progress_bar:
+		_progress_bar.value = 100.0
+	if _pct_label:
+		_pct_label.text = "100%"
+	if _status_label:
+		_status_label.text = "SCENE READY — ENTERING"
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "color:a", 1.0, 0.35)
 	await tw.finished
-	var target := GlobalEvents.pending_load_scene
-	if target.is_empty():
-		target = "res://src/ui/StageSelectMap.tscn"
-	get_tree().change_scene_to_file(target)
+	var change_error := get_tree().change_scene_to_packed(target_packed_scene)
+	if change_error != OK:
+		_show_load_error("Godot could not enter %s (error %d)." % [_target_scene_path, change_error])
+		var reveal_error := create_tween()
+		reveal_error.tween_property(_fade_rect, "color:a", 0.0, 0.35)
+
+func _show_load_error(message: String) -> void:
+	_done = true
+	_load_started = false
+	_load_error = true
+	if _status_label:
+		_status_label.text = "SCENE LOAD FAILED"
+	if _lore_text:
+		_lore_text.text = "%s\n\nPress Escape to return to the menu." % message
+	if _pct_label:
+		_pct_label.text = "ERR"
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _load_error and event is InputEventKey and event.pressed and not event.is_echo() and event.keycode == KEY_ESCAPE:
+		get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")

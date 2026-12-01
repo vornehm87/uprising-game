@@ -1,10 +1,20 @@
 class_name TrainingDummy
 extends CharacterBody3D
 
+enum SoldierRole { LINE_TROOPER, BREACH_STALKER }
+
 @export var max_health: float = 140.0
 @export var max_posture: float = 60.0
 @export var is_attacker: bool = true
 @export var attack_interval: float = 3.2
+@export var movement_speed: float = 2.8
+@export var attack_range: float = 3.2
+@export var attack_windup: float = 0.75
+@export var attack_damage: float = 20.0
+@export var attack_stagger_damage: float = 15.0
+@export var attack_knockback: float = 5.0
+@export var visual_tint: Color = Color.WHITE
+@export var visual_scale: Vector3 = Vector3.ONE
 
 var current_health: float = 140.0
 var current_posture: float = 60.0
@@ -17,6 +27,7 @@ var is_winding_up: bool = false
 
 @onready var model_holder: Node3D = $ModelHolder
 @onready var body_mesh: MeshInstance3D = get_node_or_null("ModelHolder/BodyMesh")
+@onready var visor_mesh: MeshInstance3D = get_node_or_null("ModelHolder/VisorMesh")
 @onready var telegraph_mesh: MeshInstance3D = $ModelHolder/TelegraphMarker
 @onready var enemy_hitbox: Hitbox3D = $ModelHolder/EnemyHitbox
 @onready var hp_bar: ProgressBar = $SubViewport/BillboardUI/HPBar
@@ -36,13 +47,26 @@ func _ready() -> void:
 	_idle_time = randf() * TAU
 	if enemy_hitbox:
 		enemy_hitbox.attacker = self
+		enemy_hitbox.damage = attack_damage
+		enemy_hitbox.stagger_damage = attack_stagger_damage
+		enemy_hitbox.knockback_force = attack_knockback
 		enemy_hitbox.deactivate()
 	if telegraph_mesh:
 		telegraph_mesh.visible = false
 	if body_mesh:
-		original_mat = body_mesh.get_surface_override_material(0)
-		if not original_mat and body_mesh.mesh:
-			original_mat = body_mesh.mesh.material as StandardMaterial3D
+		body_mesh.scale = visual_scale
+		var body_material := body_mesh.get_active_material(0) as StandardMaterial3D
+		if body_material:
+			original_mat = body_material.duplicate() as StandardMaterial3D
+			original_mat.albedo_color = visual_tint
+			body_mesh.set_surface_override_material(0, original_mat)
+	if visor_mesh:
+		var visor_material := visor_mesh.get_active_material(0) as StandardMaterial3D
+		if visor_material:
+			var role_visor := visor_material.duplicate() as StandardMaterial3D
+			role_visor.albedo_color = visual_tint.lightened(0.28)
+			role_visor.emission = visual_tint
+			visor_mesh.set_surface_override_material(0, role_visor)
 	_cache_skeleton()
 	_update_ui()
 
@@ -96,10 +120,10 @@ func _physics_process(delta: float) -> void:
 		var player = get_tree().get_first_node_in_group("player")
 		if player and is_instance_valid(player) and not ("is_dead" in player and player.is_dead):
 			var dist = global_position.distance_to(player.global_position)
-			if dist > 3.2 and dist < 25.0:
+			if dist > attack_range and dist < 25.0:
 				var move_dir = (player.global_position - global_position).normalized()
 				move_dir.y = 0.0
-				velocity = velocity.move_toward(move_dir * 2.8, 12.0 * delta)
+				velocity = velocity.move_toward(move_dir * movement_speed, 12.0 * delta)
 				var flat_pos = Vector3(player.global_position.x, global_position.y, player.global_position.z)
 				model_holder.look_at(flat_pos, Vector3.UP)
 			else:
@@ -152,17 +176,17 @@ func _start_telegraphed_attack() -> void:
 	
 	# Windup pipe swing pose while telegraph fills
 	var windup_tw = create_tween()
-	windup_tw.tween_property(self, "_attack_pose_blend", -1.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	windup_tw.tween_property(self, "_attack_pose_blend", -1.0, attack_windup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	
 	# Show glowing red telegraph marker
 	if telegraph_mesh:
 		telegraph_mesh.visible = true
 		telegraph_mesh.scale = Vector3(0.2, 0.2, 0.2)
 		var tween = create_tween()
-		tween.tween_property(telegraph_mesh, "scale", Vector3(1.0, 1.0, 1.0), 0.8)
+		tween.tween_property(telegraph_mesh, "scale", Vector3(1.0, 1.0, 1.0), attack_windup)
 		await tween.finished
 	else:
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(attack_windup).timeout
 	
 	if is_staggered or is_dead:
 		if telegraph_mesh: telegraph_mesh.visible = false

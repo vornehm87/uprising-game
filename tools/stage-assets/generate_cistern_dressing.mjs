@@ -298,6 +298,60 @@ function createSideManifold(name, side) {
 	}
 }
 
+function createContainmentInlay() {
+	const group = new THREE.Group();
+	group.name = 'CentralContainmentInlay';
+	scene.add(group);
+
+	// A low-profile floor seal gives the combat center a focal point without adding collision.
+	addMesh(
+		group,
+		'ContainmentOuterTrack',
+		new THREE.TorusGeometry(6.95, 0.055, 8, 96),
+		materials.steel,
+		[0, 0.06, 0],
+		[Math.PI / 2, 0, 0],
+	);
+	addMesh(
+		group,
+		'ContainmentInnerTrack',
+		new THREE.TorusGeometry(6.52, 0.035, 8, 96),
+		materials.frame,
+		[0, 0.045, 0],
+		[Math.PI / 2, 0, 0],
+	);
+
+	// Segmented Helion marks are spaced between the four raised service plates.
+	for (let index = 0; index < 12; index++) {
+		const angle = (Math.PI * 2 * (index + 0.5)) / 12;
+		const radius = 6.74;
+		addBox(
+			group,
+			`ContainmentAmberIndex_${index + 1}`,
+			[0.58, 0.045, 0.1],
+			materials.helion,
+			[Math.cos(angle) * radius, 0.04, Math.sin(angle) * radius],
+			[0, -angle - Math.PI / 2, 0],
+		);
+	}
+
+	for (let index = 0; index < 4; index++) {
+		const angle = (Math.PI * 2 * index) / 4;
+		const radius = 6.88;
+		const position = [Math.cos(angle) * radius, 0.055, Math.sin(angle) * radius];
+		const rotation = [0, -angle, 0];
+		addBox(group, `ContainmentLockPlate_${index + 1}`, [1.02, 0.07, 0.62], materials.ceramic, position, rotation);
+		addBox(
+			group,
+			`ContainmentLockLight_${index + 1}`,
+			[0.16, 0.035, 0.38],
+			materials.cyan,
+			[position[0], 0.108, position[2]],
+			rotation,
+		);
+	}
+}
+
 createTank('HelionTank_NW', -15.5, -15.5, 0.94);
 createTank('HelionTank_NE', 15.5, -15.5, 0.94);
 createTank('HelionTank_N1', -4, -16.5, 0.82);
@@ -307,6 +361,7 @@ createHeader('NorthHeader_East', 1);
 createGateSigil();
 createSideManifold('WestWall_Manifold', -1);
 createSideManifold('EastWall_Manifold', 1);
+createContainmentInlay();
 
 function mergeStaticMeshesByMaterial(root) {
 	root.updateMatrixWorld(true);

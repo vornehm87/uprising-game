@@ -10,6 +10,7 @@ extends CharacterBody3D
 @export var use_wasd_rotation: bool = true
 
 @export_group("Unarmed Combat Stats")
+@export var melee_damage_multiplier: float = 1.0
 @export var dash_speed: float = 26.0
 @export var dash_duration: float = 0.22
 @export var dash_cooldown: float = 0.8
@@ -485,7 +486,7 @@ func _execute_attack() -> void:
 		recover_time /= overclock_attack_speed_mult
 
 	if melee_hitbox:
-		melee_hitbox.damage = dmg
+		melee_hitbox.damage = dmg * melee_damage_multiplier
 		melee_hitbox.stagger_damage = stagger
 		melee_hitbox.is_heavy = is_heavy
 		melee_hitbox.combo_index = combo_index

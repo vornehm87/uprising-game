@@ -11,6 +11,7 @@ const FLOOR_SHADER: Shader = preload("res://src/levels/test_arena/floor_tiles.gd
 const BELLE_SCENE: PackedScene = preload("res://src/entities/player/models/belle.glb")
 const ELEVATOR_CAR_SCENE: PackedScene = preload("res://src/ui/assets/sanctum_elevator_car.glb")
 const ELEVATOR_SHAFT_BAY_SCENE: PackedScene = preload("res://src/ui/assets/sanctum_elevator_shaft_bay.glb")
+const MNEMONICA_STUDIO_LOGO: Texture2D = preload("res://reference/logos/mnemonica_studio_logo.jpg")
 
 enum MenuState {
 	BOOT_LOGO,
@@ -43,6 +44,7 @@ var _warning_overlay: Control = null
 var _elev_prompt_box: Control = null
 var _start_btn: Button = null
 var _menu_panel: Control = null
+var _mission_btn: Button = null
 var _stages_btn: Button = null
 var _settings_btn: Button = null
 var _characters_btn: Button = null
@@ -337,7 +339,7 @@ func _build_ui_overlay() -> void:
 	m_vbox.offset_bottom = 250.0
 	m_vbox.offset_right = 440.0
 	m_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	m_vbox.add_theme_constant_override("separation", 18)
+	m_vbox.add_theme_constant_override("separation", 12)
 	_menu_panel.add_child(m_vbox)
 
 	var game_title := Label.new()
@@ -359,7 +361,11 @@ func _build_ui_overlay() -> void:
 	btn_sep.custom_minimum_size = Vector2(0, 12)
 	m_vbox.add_child(btn_sep)
 
-	_stages_btn = _make_styled_button("▶  STAGES", Vector2(310, 56), true)
+	_mission_btn = _make_styled_button("▶  MISSION 1 — THE RIVER ROAD", Vector2(330, 56), true)
+	_mission_btn.pressed.connect(_on_mission_pressed)
+	m_vbox.add_child(_mission_btn)
+
+	_stages_btn = _make_styled_button("▶  OPERATION MAP", Vector2(310, 50), false)
 	_stages_btn.pressed.connect(_on_stages_pressed)
 	m_vbox.add_child(_stages_btn)
 
@@ -400,50 +406,27 @@ func _build_logo_overlay(root: Control) -> void:
 	bg.color = Color(0.0, 0.0, 0.0, 1.0)
 	_logo_overlay.add_child(bg)
 
-	var emblem_script := GDScript.new()
-	emblem_script.source_code = """extends Control
-var pulse: float = 0.0
-func _process(delta: float) -> void:
-	pulse += delta
-	queue_redraw()
-func _draw() -> void:
-	var c := size * 0.5
-	var r := 52.0
-	var outer := PackedVector2Array([
-		c + Vector2(0, -r), c + Vector2(r * 0.85, 0),
-		c + Vector2(0, r), c + Vector2(-r * 0.85, 0), c + Vector2(0, -r)
-	])
-	draw_polyline(outer, Color(0.92, 0.22, 0.28, 0.95), 3.0, true)
-	var inner := PackedVector2Array([
-		c + Vector2(-24, 22), c + Vector2(-24, -22),
-		c + Vector2(0, 6), c + Vector2(24, -22), c + Vector2(24, 22)
-	])
-	draw_polyline(inner, Color(0.98, 0.86, 0.52, 0.98), 4.0, true)
-"""
-	emblem_script.reload()
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var logo_width := minf(760.0, viewport_size.x * 0.82)
+	var logo_height := logo_width * float(MNEMONICA_STUDIO_LOGO.get_height()) / float(MNEMONICA_STUDIO_LOGO.get_width())
 
 	var center := VBoxContainer.new()
 	center.set_anchors_preset(Control.PRESET_CENTER)
-	center.offset_left = -360.0
-	center.offset_top = -140.0
-	center.offset_right = 360.0
-	center.offset_bottom = 140.0
+	center.offset_left = -logo_width * 0.5 - 24.0
+	center.offset_top = -(logo_height + 52.0) * 0.5
+	center.offset_right = logo_width * 0.5 + 24.0
+	center.offset_bottom = (logo_height + 52.0) * 0.5
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_theme_constant_override("separation", 16)
+	center.add_theme_constant_override("separation", 18)
 	_logo_overlay.add_child(center)
 
-	var emblem := Control.new()
-	emblem.custom_minimum_size = Vector2(140, 130)
-	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	emblem.set_script(emblem_script)
-	center.add_child(emblem)
-
-	var studio := Label.new()
-	studio.text = "MNEMONICA STUDIOS"
-	studio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	studio.add_theme_font_size_override("font_size", 40)
-	studio.add_theme_color_override("font_color", Color(0.96, 0.94, 0.9, 1.0))
-	center.add_child(studio)
+	var logo_rect := TextureRect.new()
+	logo_rect.texture = MNEMONICA_STUDIO_LOGO
+	logo_rect.custom_minimum_size = Vector2(logo_width, logo_height)
+	logo_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	center.add_child(logo_rect)
 
 	var tag := Label.new()
 	tag.text = "PRESENTS"
@@ -549,7 +532,7 @@ func _build_modals(root: Control) -> void:
 	ctrl_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ctrl_txt.add_theme_font_size_override("font_size", 13)
 	ctrl_txt.add_theme_color_override("font_color", Color(0.82, 0.85, 0.9, 1.0))
-	ctrl_txt.text = "\nCOMBAT CONTROLS:\n• [W/A/S/D] Move   • [LMB/J] 3-Hit Combo\n• [RMB/K] Defensive Parry   • [SPACE/SHIFT] Cellular Dash\n• [Q] Helion Overclock Burst   • [C] Toggle Camera POV"
+	ctrl_txt.text = "\nCOMBAT CONTROLS:\n• [W/A/S/D] Move   • [LMB/J] 3-Hit Combo\n• [RMB/K] Defensive Parry   • [SPACE/SHIFT] Dash (Perfect Dodge with precise timing)\n• [Q] Overclock when Stim is full   • [C] Toggle Camera POV\n\nTHE RIVER ROAD:\nReach the Seine. Use [E] to spend your field dose.\n\nOPERATION MAP OBJECTIVES:\n1. Purge all 12 Hostiles\n2. Die no more than 1 time\n3. Die no more than 2 times\n(Stage ends in Defeat if character dies 3 times!)"
 	s_body.add_child(ctrl_txt)
 
 	# Characters Modal
@@ -911,11 +894,17 @@ func _process(delta: float) -> void:
 			_camera.fov = lerpf(_camera.fov, _cam_fov_target, clampf(3.6 * delta, 0.0, 1.0))
 			_camera.look_at(_cam_look_current, Vector3.UP)
 
+func _on_mission_pressed() -> void:
+	AudioManager.play_sfx("ui_click")
+	AudioManager.stop_ambient(0.3)
+	GlobalEvents.save_profile()
+	GlobalEvents.transition_with_loading_screen(get_tree(), "res://src/levels/river_road/RiverRoad.tscn")
+
 func _on_stages_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
 	AudioManager.stop_ambient(0.3)
 	GlobalEvents.save_profile()
-	GlobalEvents.transition_with_loading_screen(get_tree(), "res://src/ui/StageSelectMap.tscn", 10.0)
+	GlobalEvents.transition_with_loading_screen(get_tree(), "res://src/ui/StageSelectMap.tscn")
 
 func _on_exit_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
